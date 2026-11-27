@@ -36,7 +36,7 @@
 | `act_scans` | 99 (81 MB) | individual act scans, `<unit>/kt<N>_<catalog>/acts/<act or range>.jpg` |
 | `gedcom` | 2 | `kruger24Nov.ged` (the family's Gramps export) and `kruger24Nov_with_additions.ged` (with the proposals merged in) |
 | `notes` | 2 | `karl_kruger_findings.md`, `tree_validation.md` |
-| `archive` | 453 (90 MB) | working files under their original project paths: transcription bake-off and drafts, validation, geocoding steps, the cached Skanoteka pages, the raw OpenStreetMap basemap, the research conversation |
+| `archive` | 455 (90 MB) | working files under their original project paths: the scan download logs, transcription bake-off and drafts, validation, geocoding steps, the cached Skanoteka pages, the raw OpenStreetMap basemap, the research conversation |
 
 ## Scope
 

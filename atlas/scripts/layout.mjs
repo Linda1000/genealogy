@@ -121,12 +121,14 @@ export const FILE_TABLES = [
 				'skanoteka/geneteka/lipno_births_1810-1811.csv',
 				'skanoteka/geneteka/lipno_deaths_1810-1811.csv',
 				'lipno-genealogy-conversation.pdf',
+				'skanoteka/download.log',
+				'skanoteka/data_test.log',
 			].includes(n) ||
 			['skanoteka/transcriptions/alt_versions/', 'skanoteka/transcriptions/bakeoff/', 'skanoteka/transcriptions/partial_drafts/',
 				'skanoteka/data/id1196/_cache/', 'tree/viz/basemap_src/'].some((p) => n.startsWith(p)) ||
 			(n.startsWith('tree/places/') && n !== 'tree/places/gazetteer.csv'),
 		description:
-			'Working files kept for reference, under their original project paths: transcription validation and model ' +
+			'Working files kept for reference, under their original project paths: the scan download logs, transcription validation and model ' +
 			'bake-off, partial drafts, Geneteka extracts, geocoding intermediates, the raw OpenStreetMap basemap source, ' +
 			'the cached Skanoteka listing pages (parsed into skanoteka_catalog_files) and the research conversation.',
 	},
@@ -164,7 +166,7 @@ export function localFiles(ft) {
 	// The archive's root is DATA itself; don't walk into the big scan folders for it
 	const dirs = ft.table === 'archive' ? ['skanoteka/transcriptions', 'skanoteka/geneteka', 'skanoteka/data/id1196/_cache', 'tree/places', 'tree/viz/basemap_src'].map((d) => D(d)) : [root];
 	const files = dirs.flatMap((d) => walk(d));
-	if (ft.table === 'archive') files.push(D('lipno-genealogy-conversation.pdf'));
+	if (ft.table === 'archive') files.push(...['lipno-genealogy-conversation.pdf', 'skanoteka/download.log', 'skanoteka/data_test.log'].map((f) => D(f)));
 	return files
 		.filter((p) => {
 			try {
