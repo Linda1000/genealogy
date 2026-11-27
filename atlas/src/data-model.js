@@ -76,7 +76,7 @@ export const TABLES = {
 			url: 'The act scan on Skanoteka',
 			index_url: 'The index page on Skanoteka',
 			index_entry: 'The entry as written in the register index',
-			scan_file: 'File name of the act scan in the scans table; empty if no copy is stored',
+			scan_file: 'Path of the act scan in the act_scans table (e.g. 1858/kt2_malzenstwa/acts/021.jpg); empty if not downloaded',
 		},
 	},
 	places: {
@@ -153,7 +153,7 @@ export function toTables(data) {
 				url: nn(r.url),
 				index_url: nn(r.index_url),
 				index_entry: nn(r.index_entry),
-				scan_file: r.scan ? r.scan.split('/').pop() : null,
+				scan_file: nn(r.scan),
 			}),
 		);
 	}
@@ -172,10 +172,9 @@ export function toTables(data) {
 
 /**
  * Rebuilds the nested {people, places} object the page uses from table rows (as returned by toTables(), or read
- * from Redivis with table.toRowsArray()). `scanUrl(fileName)` turns a scan file name into what the page puts in
- * record.scan; by default the local path scans/<name>.
+ * from Redivis with table.toRowsArray()). record.scan is the scan's path in the act_scans table.
  */
-export function fromTables(tables, { scanUrl = (name) => `scans/${name}` } = {}) {
+export function fromTables(tables) {
 	const bySeq = (a, b) => Number(a.seq) - Number(b.seq);
 	const group = (rows) => {
 		const m = new Map();
@@ -233,7 +232,7 @@ export function fromTables(tables, { scanUrl = (name) => `scans/${name}` } = {})
 				url: r.url ?? '',
 				index_url: r.index_url ?? '',
 				index_entry: r.index_entry ?? '',
-				scan: r.scan_file ? scanUrl(r.scan_file) : '',
+				scan: r.scan_file ?? '',
 			}));
 		}
 		return p;

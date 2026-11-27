@@ -192,7 +192,7 @@ for pid in keep:
     out_people.append(q)
 
 # --- source records: link people to parish acts (Skanoteka) and to downloaded scans ---------------
-import glob, subprocess
+import glob
 SK = os.path.join(os.path.dirname(ROOT), "skanoteka")
 CACHE = os.path.join(SK, "data", "id1196", "_cache")
 SITE = "https://skanoteka.genealodzy.pl/index.php?op=pg&id=1196&sy={u}&kt={k}&plik={f}"
@@ -225,8 +225,6 @@ idx_rows = {}
 for r in csv.DictReader(open(os.path.join(SK, "transcriptions", "index_all.csv"), encoding="utf-8")):
     idx_rows.setdefault((r["unit"], r["kt"], r["act_no"]), r)
 
-SCANS = os.path.join(ROOT, "viz", "scans")
-os.makedirs(SCANS, exist_ok=True)
 by_name = {}
 for q in out_people:
     by_name.setdefault(q["name"], []).append(q)
@@ -259,12 +257,11 @@ for r in csv.DictReader(open(os.path.join(ROOT, "research", "person_records.csv"
            "url": SITE.format(u=unit, k=kt, f=f) if f else None,
            "index_url": SITE.format(u=unit, k=kt, f=os.path.basename(ix["image"])) if ix else None,
            "index_entry": (f"{ix['surname_as_written']} {ix['given_as_written']}".strip() if ix else "")}
+    # The scan is the original act scan, by its path in the act_scans file table on Redivis
+    # (= its path under skanoteka/data/id1196), e.g. 1858/kt2_malzenstwa/acts/021.jpg
     local = glob.glob(os.path.join(SK, "data", "id1196", unit, f"kt{kt}_*", "acts", f)) if f else []
     if local:
-        out = os.path.join(SCANS, f"{unit}_kt{kt}_{f}")
-        if not os.path.exists(out):
-            subprocess.run(["sips", "-Z", "2600", "-s", "formatOptions", "70", local[0], "--out", out], capture_output=True)
-        rec["scan"] = f"scans/{unit}_kt{kt}_{f}"
+        rec["scan"] = os.path.relpath(local[0], os.path.join(SK, "data", "id1196")).replace(os.sep, "/")
         n_scan += 1
     q.setdefault("records", []).append(rec)
     n_link += 1

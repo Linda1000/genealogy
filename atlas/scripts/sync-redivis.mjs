@@ -2,10 +2,10 @@
 // Uploads the atlas data to the unreleased ("next") version of the Redivis dataset. It never releases the version.
 //
 //   npm run data:check    build and check the tables, write them to build/tables/, upload nothing
-//   npm run data:upload   the same, then upload: tables are replaced, scans that are already there are skipped
+//   npm run data:upload   the same, then upload (tables are replaced) and check the scans are in act_scans
 //
 // The first run opens a browser to sign in to Redivis; the login is cached in ~/.redivis.
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TABLES, fromTables, toTables } from '../src/data-model.js';
 import { BUILD_DIR, DATASET, SOURCES, compareData, loadData, parseCsv } from './lib.mjs';
@@ -39,11 +39,6 @@ const INDEX_TABLE = {
 		norm_source: '"literal" = surname_norm is a plain transliteration; "linked:<x>" = mapped to a known pre-1868 spelling',
 	},
 };
-const SCANS_TABLE = {
-	description:
-		'Scans of individual parish acts (Lipno Evangelical-Augsburg parish, from Skanoteka) linked to people in the ' +
-		'atlas. File names are <unit>_kt<catalog>_<act or act range>.jpg; records.scan_file refers to them.',
-};
 
 // ---- build and check ---------------------------------------------------------------------------------------------
 const data = loadData();
@@ -61,10 +56,9 @@ for (const e of tables.events) {
 for (const r of tables.relationships) {
 	if (!ids.has(r.person_id) || !ids.has(r.related_id)) problems.push(`relationship ${r.kind} ${r.person_id}→${r.related_id}: unknown person`);
 }
-const scanFiles = new Set(readdirSync(SOURCES.scans).filter((f) => /\.jpe?g$/i.test(f)));
+// Scans are the original act scans, by their path in the act_scans table (uploaded by upload-sources.mjs)
 const referencedScans = new Set(tables.records.map((r) => r.scan_file).filter(Boolean));
-for (const f of referencedScans) if (!scanFiles.has(f)) problems.push(`records refer to missing scan ${f}`);
-const unreferenced = [...scanFiles].filter((f) => !referencedScans.has(f));
+for (const f of referencedScans) if (!existsSync(join(SOURCES.scans, f))) problems.push(`records refer to missing scan ${f}`);
 
 const roundTrip = compareData(data, fromTables(tables));
 for (const d of roundTrip) problems.push(`round trip: ${d}`);
@@ -83,9 +77,7 @@ for (const [name, rows] of Object.entries(tables)) {
 console.log(`Dataset: ${DATASET}:next${dryRun ? ' (dry run: nothing is uploaded)' : ''}`);
 for (const [name, rows] of Object.entries(tables)) console.log(`  ${name.padEnd(14)} ${String(rows.length).padStart(6)} rows`);
 console.log(`  ${'lipno_index'.padEnd(14)} ${String(index.rows.length).padStart(6)} rows`);
-const scanBytes = [...referencedScans].reduce((n, f) => n + statSync(join(SOURCES.scans, f)).size, 0);
-console.log(`  ${'scans'.padEnd(14)} ${String(referencedScans.size).padStart(6)} files (${(scanBytes / 1e6).toFixed(1)} MB)`);
-if (unreferenced.length) console.log(`  (not uploaded, no record refers to them: ${unreferenced.join(', ')})`);
+console.log(`  (records refer to ${referencedScans.size} act scans; they are uploaded with the sources, not here)`);
 console.log(`Tables written to ${BUILD_DIR}`);
 
 if (problems.length) {
@@ -143,20 +135,14 @@ for (const [name, rows] of Object.entries(tables)) {
 }
 
 {
-	const { table, created } = await ensureTable('scans', { ...SCANS_TABLE, isFileIndex: true });
-	const present = created ? new Set() : new Set((await table.listFiles()).map((f) => f.name ?? f.properties?.name));
-	const todo = [...referencedScans].filter((f) => !present.has(f)).sort();
-	process.stdout.write(`${created ? 'Created' : 'Updating'} scans: ${present.size} already there, adding ${todo.length}… `);
-	if (todo.length) {
-		let last = 0;
-		await table.addFiles({
-			files: todo.map((f) => ({ path: join(SOURCES.scans, f), name: f })),
-			onProgress: ({ filesUploaded, totalFiles }) => {
-				if (filesUploaded !== last) process.stdout.write(`${(last = filesUploaded)}/${totalFiles} `);
-			},
-		});
+	// The page shows scans from act_scans, so every scan a record refers to must be there
+	const present = new Set((await dataset.table('act_scans').listFiles()).map((f) => f.path));
+	const missing = [...referencedScans].filter((f) => !present.has(f));
+	if (missing.length) {
+		console.error(`Not in act_scans (run npm run sources:upload): ${missing.join(', ')}`);
+		process.exit(1);
 	}
-	console.log('done');
+	console.log(`act_scans has all ${referencedScans.size} scans the records refer to`);
 }
 
 console.log(`\nUploaded to ${DATASET}:next. Not released: review it on Redivis, then release when ready.`);

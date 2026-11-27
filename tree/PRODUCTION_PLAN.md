@@ -100,7 +100,7 @@ Original notes:
 - Keep `?source=local` reading `data.json` and `scans/` for offline work; those files are not in the repo.
 - Test locally (`python3 -m http.server`) signed in as the owner and as a second account it's shared with.
 
-## Phase 2b: all data on Redivis, the whole folder becomes the repo (proposed 2026-11-27)
+## Phase 2b: all data on Redivis, the whole folder becomes the repo (step 1 done 2026-11-27)
 
 The user wants every data file on Redivis and the whole `Genealogy/` folder to be a code-only repository, so that
 new files are uploaded to Redivis and processed from there instead of being kept locally.
@@ -152,10 +152,23 @@ those summaries into the Redivis overview if that matters.
 
 ### Order
 
-1. **Upload everything** above to `next` (the current tables stay; only `scans` is replaced by `act_scans`), with
-   descriptions. Verify: file counts and bytes per folder match local, row counts match, a sample of files is
-   byte-identical. Nothing local is deleted at this step.
-2. **Point the atlas at `act_scans`** and drop `scans`.
+1. **Upload everything** above to `next` — **done 2026-11-27** with `atlas/scripts/upload-sources.mjs`
+   (`npm run sources:check | sources:upload | sources:verify`). New tables: `index_scan_manifest` (1,367),
+   `skanoteka_catalog_files` (28,462: 138 units, 359 catalogs; counts match Skanoteka's per unit and every downloaded
+   scan is listed; built by `skanoteka/tools/catalog_listing.py`), `index_transcriptions` (39,377 from 245 catalogs),
+   `geneteka_sample` (502), `proposed_additions` (30), `person_records` (59), `kruger_births_1858_1880_acts` (70),
+   `kruger_births_1858_1880_candidates` (70), `gazetteer` (45). File tables: `index_scans` (1,370 files, 1.15 GB,
+   incl. `1864/kt3_zgony/extra/`), `act_scans` (99, 81 MB), `gedcom` (2), `notes` (2), `archive` (453, 90 MB).
+   Verified: every row count matches, and every one of the 1,926 files matches its local copy by MD5 (Redivis keeps a
+   base64 MD5 per file). Table *contents* were checked by row count only. `scans` (the 44 renamed copies) is still
+   there until step 2. Nothing local was deleted.
+2. **Point the atlas at `act_scans`** and drop `scans` — **done 2026-11-27**. `records.scan_file` (and `record.scan`
+   in the page) is now the act scan's path in `act_scans` (`1858/kt2_malzenstwa/acts/021.jpg`); `build_viz_data.py`
+   no longer makes the 2600 px q70 copies (the originals are 3517×5014 and only ~10% bigger). The page reads
+   `act_scans:mmn4`; `?source=local` serves `<data>/skanoteka/data/id1196/<path>`. `scans` was deleted from `next`
+   after checking the records' 44 scans are in `act_scans`. Verified: `data:verify` matches, a scan fetched by path
+   is byte-identical, offline mode shows the originals. The artifact copy in `tree/viz/` still expects
+   `scans/<flat name>`, so its scans no longer load with the new data.json: it is superseded by the site.
 3. **Rewrite the tools** to pull/push through Redivis (one tool at a time, each checked by running it and comparing its
    output with the local version).
 4. **Release** v1.0 (user's call), then **delete the local data** (user's call, after a final verify against the

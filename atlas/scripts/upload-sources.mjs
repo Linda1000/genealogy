@@ -5,10 +5,11 @@
 //
 //   npm run sources:check    build the generated tables, count everything, upload nothing
 //   npm run sources:upload   upload: tables are replaced; files already in a file table are skipped
-//   npm run sources:verify   compare Redivis with the local files (counts, sizes, a sample byte for byte)
+//   npm run sources:verify   compare Redivis with the local files (row counts; every file by MD5)
 //
 // Nothing local is changed or deleted.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { DATASET, GENEALOGY, parseCsv } from './lib.mjs';
@@ -244,21 +245,13 @@ if (mode === 'verify') {
 	for (const t of fileSets) {
 		const remote = new Map((await dataset.table(t.table).listFiles()).map((f) => [f.path, f]));
 		const missing = t.list.filter((f) => !remote.has(f.name));
-		const sizeOff = t.list.filter((f) => remote.has(f.name) && remote.get(f.name).properties?.size != null && Number(remote.get(f.name).properties.size) !== statSync(f.path).size);
-		// byte-compare a sample: first, last and a few spread through
-		const idx = [...new Set([0, t.list.length - 1, ...[1, 2, 3].map((k) => Math.floor((k * t.list.length) / 4))])].filter((i) => i >= 0 && i < t.list.length);
-		let same = 0;
-		for (const i of idx) {
-			const f = t.list[i];
-			const r = remote.get(f.name);
-			if (!r) continue;
-			const bytes = Buffer.from(await r.read());
-			if (bytes.equals(readFileSync(f.path))) same++;
-			else problems.push(`${t.table}: ${f.name} differs`);
-		}
-		console.log(`  ${t.table.padEnd(36)} ${String(remote.size).padStart(7)} files (local ${t.list.length}); missing ${missing.length}; size mismatches ${sizeOff.length}; sample ${same}/${idx.length} identical`);
+		// Every file: Redivis stores each file's MD5 (base64), so compare it with the local file's
+		const md5 = (p) => createHash('md5').update(readFileSync(p)).digest('base64');
+		const differ = t.list.filter((f) => remote.has(f.name) && remote.get(f.name).properties?.md5_hash !== md5(f.path));
+		const extra = [...remote.keys()].filter((n) => !t.list.some((f) => f.name === n));
+		console.log(`  ${t.table.padEnd(36)} ${String(remote.size).padStart(7)} files (local ${t.list.length}); missing ${missing.length}; MD5 differs ${differ.length}; only on Redivis ${extra.length}`);
 		if (missing.length) problems.push(`${t.table}: missing ${missing.slice(0, 5).map((f) => f.name).join(', ')}${missing.length > 5 ? '…' : ''}`);
-		if (sizeOff.length) problems.push(`${t.table}: size differs for ${sizeOff.slice(0, 5).map((f) => f.name).join(', ')}`);
+		if (differ.length) problems.push(`${t.table}: content differs for ${differ.slice(0, 5).map((f) => f.name).join(', ')}`);
 	}
 	if (problems.length) {
 		console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);

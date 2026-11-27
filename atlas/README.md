@@ -25,19 +25,24 @@ data in the browser with [redivis-js](https://docs.redivis.com/api/client-librar
 
 - `/` reads the latest release of the dataset.
 - `/?version=next` reads the unreleased next version (only the dataset's editors can).
-- `/?source=local` reads `local/data.json` and `local/scans/` instead of Redivis (local development only).
+- `/?source=local` reads `local/data.json` and `local/scans/<path>` instead of Redivis (local development only;
+  `npm run dev` serves them from the local data folder).
+
+Scans are the original act scans in the `act_scans` file table; `records.scan_file` is the path within it
+(e.g. `1858/kt2_malzenstwa/acts/021.jpg`).
 
 ## Updating the data (maintainers)
 
-Requires Node ≥ 22 and edit access to the Redivis dataset. The source files live in the research folder next to
-this repository (`../tree/viz/data.json`, `../tree/viz/scans/`, `../skanoteka/transcriptions/index_all.csv`); set
-`ATLAS_DATA_JSON`, `ATLAS_SCANS_DIR`, `ATLAS_INDEX_CSV` to use other paths.
+Requires Node ≥ 22 and edit access to the Redivis dataset.
 
 ```bash
 npm install
-npm run data:check     # build the tables and check them; uploads nothing
-npm run data:upload    # upload to the dataset's unreleased next version (signs in through the browser)
-npm run data:verify    # read it back from Redivis and compare
+npm run data:check       # build the atlas tables from tree/viz/data.json and check them; uploads nothing
+npm run data:upload      # upload them to the dataset's unreleased next version (signs in through the browser)
+npm run data:verify      # read them back from Redivis and compare
+npm run sources:check    # the research sources (scans, transcriptions, GEDCOM, research tables, archive)
+npm run sources:upload   #   … upload: tables replaced, files already there skipped
+npm run sources:verify   #   … compare every file's MD5 and every table's row count with Redivis
 ```
 
 Then review the next version on Redivis and release it; the site shows the new release without a redeploy.

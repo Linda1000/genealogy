@@ -24,7 +24,11 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
   `atlas/index.html` loads from Redivis behind a sign-in panel (`atlas/src/source.js`). Phase 3: the whole folder is the
   repo Linda1000/genealogy; `.github/workflows/pages.yml` publishes `atlas/` (index.html, src, basemap, CNAME) to
   https://family.lindakrueger.org/. Owner still has to set Pages source = GitHub Actions + the custom domain, and the
-  DNS CNAME `family → linda1000.github.io`. `tree/viz/` remains the artifact version of the page; port changes to the page go in both.
+  DNS CNAME `family → linda1000.github.io`. The artifact version in `tree/viz/` is superseded by the site (since 2b step 2 its scans no longer match data.json); change only `atlas/index.html`.
+- **All local data is on Redivis too (Phase 2b step 1, 2026-11-27)**: index scans, act scans, manifest, Skanoteka
+  file listing, per-catalog transcriptions, research tables, gazetteer, Geneteka sample, GEDCOM, notes and an
+  `archive` of working files, in `:next`, every file verified by MD5. Local copies still exist (deleting them is the
+  user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Next in 2b: tools read/write via Redivis.
 
 ## Key research findings (details and evidence in the findings file)
 
@@ -75,14 +79,14 @@ Catalog numbers (`kt`) are per unit, not fixed types: usually kt1 births, kt2 ma
   (new records @IKR###@/@FKR###@, citations to @S0129@ with act + Skanoteka link, QUAY 3 = act read, 1 = index only)
 - Run the atlas locally: `cd tree/viz && python3 -m http.server 8765` → http://localhost:8765/krueger-family-atlas.html
   (it fetches data files, so `file://` won't work). Republish to the same artifact URL after changes.
-- Production app locally: `cd atlas && npm run dev` → http://localhost:8766/ (preview config `atlas-app`; port 8765
-  is the old artifact server). Test signed-in Redivis loading in the user's Chrome (Claude in Chrome): passkey
+- Production app locally: `cd atlas && npm run dev` → http://localhost:8766/ (preview config `atlas`). Test signed-in Redivis loading in the user's Chrome (Claude in Chrome): passkey
   sign-in doesn't work in the built-in browser pane, and the pane blocks popups Claude opens.
 - Redivis (Node ≥ 22, in `atlas/`): `npm run data:check` (build + check, no upload), `npm run data:upload` (to `:next`,
   replaces tables, adds new scans only; never releases), `npm run data:verify [next|current]`. Run
   `build_viz_data.py` first. First run signs in through the browser (cached in `~/.redivis`); the dataset is private,
   so a wrong account shows up as "Not found" — the upload prints which account it is using. Release on Redivis only
-  with the user's OK.
+  with the user's OK. Source data: `npm run sources:check | sources:upload | sources:verify` (file tables append and
+  skip paths already there; verify compares every file's MD5 with Redivis's `md5_hash`).
 
 ## Conventions and lessons
 

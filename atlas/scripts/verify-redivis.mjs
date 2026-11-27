@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reads the atlas tables back from Redivis, rebuilds the page's data the way the page will, and compares it with
-// the local data.json; also checks the index row count and that every referenced scan is in the scans table.
+// the local data.json; also checks the index row count and that every referenced scan is in the act_scans table.
 //
 //   npm run data:verify              checks the unreleased next version
 //   npm run data:verify -- current   checks the current release
@@ -35,10 +35,10 @@ const remoteIndexRows = Number(indexProps.properties?.numRows ?? indexProps.numR
 console.log(`  ${'lipno_index'.padEnd(14)} ${String(remoteIndexRows).padStart(6)} rows (local ${indexRows})`);
 if (remoteIndexRows !== indexRows) problems.push('lipno_index: row count differs');
 
-const files = new Set((await dataset.table('scans').listFiles()).map((f) => f.name));
+const files = new Set((await dataset.table('act_scans').listFiles()).map((f) => f.path));
 const wanted = new Set(localTables.records.map((r) => r.scan_file).filter(Boolean));
 const missing = [...wanted].filter((f) => !files.has(f));
-console.log(`  ${'scans'.padEnd(14)} ${String(files.size).padStart(6)} files (${wanted.size} referenced, ${missing.length} missing)`);
+console.log(`  ${'act_scans'.padEnd(14)} ${String(files.size).padStart(6)} files (${wanted.size} referenced, ${missing.length} missing)`);
 if (missing.length) problems.push(`scans missing: ${missing.join(', ')}`);
 
 if (problems.length) {

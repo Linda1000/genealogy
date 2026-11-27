@@ -2,17 +2,18 @@
 //
 //   index.html                  current release of the dataset; visitors sign in to Redivis
 //   index.html?version=next     the unreleased next version (only people who can edit the dataset)
-//   index.html?source=local     local/data.json and local/scans/ (npm run dev serves them from ../tree/viz)
+//   index.html?source=local     local/data.json and local/scans/<path> (npm run dev serves them from the local
+//                               data folders, see scripts/dev-server.mjs)
 //
-// Both sources hand the page the same {people, places} object; record.scan holds the scan's file name, and
-// scanSrc(name) turns it into something an <img> can show.
+// Both sources hand the page the same {people, places} object; record.scan holds the scan's path in the act_scans
+// table (e.g. 1858/kt2_malzenstwa/acts/021.jpg), and scanSrc(path) turns it into something an <img> can show.
 import { fromTables } from './data-model.js';
 
 export const DATASET = 'ianmathews91.genealogy:9xa0';
 const REDIVIS_JS = 'https://cdn.jsdelivr.net/npm/redivis@0.4.2/+esm';
 // Tables by name plus their Redivis reference id, which stays the same if a table is renamed
 const TABLE_REFS = { people: 'people:r0pc', events: 'events:9k1r', relationships: 'relationships:wgvg', records: 'records:asph', places: 'places:jz3v' };
-const SCANS_REF = 'scans:ffy2';
+const SCANS_REF = 'act_scans:mmn4';
 const TABLES = Object.keys(TABLE_REFS);
 
 export function createSource(params = new URLSearchParams(location.search)) {
@@ -31,12 +32,8 @@ function localSource() {
 		async prepare() {
 			return { signedIn: true };
 		},
-		async load() {
-			const data = await getJson('local/data.json');
-			for (const p of data.people) for (const r of p.records || []) r.scan = r.scan ? r.scan.split('/').pop() : '';
-			return data;
-		},
-		scanSrc: async (name) => `local/scans/${encodeURIComponent(name)}`,
+		load: () => getJson('local/data.json'),
+		scanSrc: async (path) => `local/scans/${path.split('/').map(encodeURIComponent).join('/')}`,
 	};
 }
 
@@ -59,7 +56,7 @@ function redivisSource(version) {
 		signOut: () => redivis.deauthorize(),
 		async load() {
 			const rows = await Promise.all(TABLES.map((t) => dataset.table(TABLE_REFS[t]).toRowsArray()));
-			return fromTables(Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])), { scanUrl: (name) => name });
+			return fromTables(Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])));
 		},
 		scanSrc(name) {
 			if (!urls.has(name)) {

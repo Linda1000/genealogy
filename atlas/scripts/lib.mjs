@@ -12,7 +12,7 @@ export const DATASET = process.env.ATLAS_DATASET || 'ianmathews91.genealogy:9xa0
 // Sources live outside this repo, in the research folders (see ../CLAUDE.md). Override with env vars if moved.
 export const SOURCES = {
 	data: process.env.ATLAS_DATA_JSON || resolve(GENEALOGY, 'tree/viz/data.json'),
-	scans: process.env.ATLAS_SCANS_DIR || resolve(GENEALOGY, 'tree/viz/scans'),
+	scans: process.env.ATLAS_SCANS_DIR || resolve(GENEALOGY, 'skanoteka/data/id1196'),
 	index: process.env.ATLAS_INDEX_CSV || resolve(GENEALOGY, 'skanoteka/transcriptions/index_all.csv'),
 };
 
