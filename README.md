@@ -122,8 +122,9 @@ date, a place, a new person, a new scan) works differently:
 
    > Karl Krüger's birth year should be 1830, not 1832. Please update the family data on Redivis.
 
-2. Claude updates the data in the **next version** of the Redivis dataset, a draft that only editors can see.
-   Check it in the preview with **http://localhost:8766/?version=next**.
+2. Claude downloads a working copy of the data into a hidden `.data` folder on your computer, makes the change there,
+   and sends it back to the **next version** of the Redivis dataset, a draft that only editors can see. Check it in
+   the preview with **http://localhost:8766/?version=next**. (The `.data` folder is never sent to GitHub.)
 3. Visitors see the change only after the next version is **released** on Redivis. Releasing is a deliberate step:
    ask Claude to do it ("Release the next version on Redivis") or ask Ian.
 
@@ -153,8 +154,13 @@ When in doubt, describe the problem to Claude in your own words. It can read thi
 | `CLAUDE.md` | working notes for Claude Code: status, layout, commands, conventions |
 
 - Data: private Redivis dataset `ianmathews91.genealogy:9xa0` (tables for the atlas, the index transcriptions and
-  research, and file tables for all scans, the GEDCOM and working files). Nothing in `.gitignore`d data paths is
-  committed.
+  research, and file tables for all scans, the GEDCOM and working files); its documentation on Redivis describes every
+  table. Nothing in `.gitignore`d data paths is committed.
+- Working copy: the Python tools read and write `.data/` (or `$GENEALOGY_DATA`), laid out like the project folders.
+  `npm --prefix atlas run data:pull` fills it from Redivis (`-- scans <unit>` for index scans, `-- all` for
+  everything); `npm --prefix atlas run data:push` sends changes back to the next version (never releases, never
+  deletes, won't shrink a table without `--allow-shrink`). Details in `CLAUDE.md` and `atlas/README.md`.
+- Dataset documentation: kept in `docs/redivis/`; `npm --prefix atlas run docs:push` updates it on Redivis.
 - Deploy: `.github/workflows/pages.yml` publishes `atlas/index.html`, `src/`, `basemap/` and `CNAME` whenever
   `atlas/` changes on `main`.
 - Preview: `.claude/launch.json` → `atlas` (`npm --prefix atlas run dev`, port 8766).

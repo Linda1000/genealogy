@@ -2,7 +2,7 @@
 // Local server for the atlas: serves this folder, plus local data so that index.html?source=local works offline:
 //   /local/data.json      <data>/tree/viz/data.json (written by tree/tools/build_viz_data.py)
 //   /local/scans/<path>   <data>/skanoteka/data/id1196/<path> (the act scans, same paths as the act_scans table)
-// <data> is $GENEALOGY_DATA, or the project folder. Only for development; GitHub Pages serves the site as is.
+// <data> is $GENEALOGY_DATA, or <repo>/.data (npm run data:pull). Only for development; GitHub Pages serves the site as is.
 //
 //   npm run dev            http://localhost:8766/
 //   PORT=9000 npm run dev
@@ -12,7 +12,7 @@ import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ATLAS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = resolve(process.env.GENEALOGY_DATA || resolve(ATLAS, '..'));
+const DATA = resolve(process.env.GENEALOGY_DATA || resolve(ATLAS, '../.data'));
 const LOCAL = { '/local/data.json': resolve(DATA, 'tree/viz'), '/local/scans/': resolve(DATA, 'skanoteka/data/id1196') };
 const PORT = Number(process.env.PORT) || 8766;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };

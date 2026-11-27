@@ -28,7 +28,7 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
 - **All local data is on Redivis too (Phase 2b step 1, 2026-11-27)**: index scans, act scans, manifest, Skanoteka
   file listing, per-catalog transcriptions, research tables, gazetteer, Geneteka sample, GEDCOM, notes and an
   `archive` of working files, in `:next`, every file verified by MD5. Local copies still exist (deleting them is the
-  user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Next in 2b: tools read/write via Redivis.
+  user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Step 3 done: tools work on `.data/` (pull/push, see Commands). The dataset's documentation comes from `docs/redivis/` (`npm run docs:push`); keep its status.md current. Left: release (user deferred it) and deleting the old local copies (user's call, after release + backup).
 
 ## Key research findings (details and evidence in the findings file)
 
@@ -43,58 +43,73 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
 
 ## Layout
 
+The repository (GitHub Linda1000/genealogy) holds **code and notes only**. All data lives on Redivis
+(`ianmathews91.genealogy:9xa0`); the tools work on a local working copy in **`.data/`** (gitignored; or
+`$GENEALOGY_DATA`) laid out like the old folders. `npm --prefix atlas run data:pull` fills it, `data:push` sends
+changes back to the `next` version. The old local copies at the repo root (`skanoteka/data/`, `skanoteka/transcriptions/raw/`,
+`tree/*.ged`, …) still exist until the user deletes them; tools no longer read them.
+
 ```
-skanoteka/
-  data/id1196/<unit>/kt<N>_<catalog>/Sk*.jpg    index scans (1,365); acts/ holds individual act scans fetched later
-  data/id1196/_cache/                           cached Skanoteka catalog pages (file lists for every unit/catalog)
-  transcriptions/SPEC.md                         transcription rules (Polish + Cyrillic) — subagents must follow it
-  transcriptions/raw/<unit>_kt<N>.csv            one CSV per catalog: the source of truth
-  transcriptions/index_all.csv                   merged output (rebuild, don't edit)
-  geneteka/sample_1808-1830.csv                  Geneteka records used for validation
-tree/
-  kruger24Nov.ged                                copy of the user's Gramps export (original is on their Desktop)
-  research/                                      findings, proposed additions, person↔record links, tree validation
-  places/gazetteer.csv                           45 places with lat/lon (OSM Nominatim), historic names, role
-  viz/krueger-family-atlas.html (+ data.json, forest.json, water.json, scans/)   the atlas
-atlas/                                           the production app (Node; becomes the GitHub repo)
-  index.html, basemap/, src/source.js            the page; data from Redivis (?version=next, ?source=local)
-  src/data-model.js                              data.json ⇄ flat Redivis tables (Node + browser)
-  scripts/sync-redivis.mjs, verify-redivis.mjs   upload to <dataset>:next / read back and compare
+.data/                                            working copy of the Redivis data (pull/push; never committed)
+  skanoteka/data/id1196/<unit>/kt<N>_<catalog>/Sk*.jpg   index scans (table index_scans; pull with `data:pull -- scans <prefix>`)
+  skanoteka/data/id1196/…/acts/*.jpg              act scans (act_scans; pulled by default)
+  skanoteka/data/id1196/_cache/, manifest.csv     Skanoteka listing pages (archive) and index_scan_manifest
+  skanoteka/transcriptions/raw/<unit>_kt<N>.csv   one CSV per catalog = index_transcriptions (the source of truth)
+  skanoteka/transcriptions/index_all.csv          merged output = lipno_index (rebuild, don't edit)
+  skanoteka/geneteka/sample_1808-1830.csv         geneteka_sample
+  tree/kruger24Nov*.ged                           gedcom
+  tree/research/*.csv, tree/places/gazetteer.csv  research tables, gazetteer (+ archive: geocoding intermediates)
+  tree/viz/data.json                              atlas data, built by build_viz_data.py
+skanoteka/tools/, skanoteka/transcriptions/SPEC.md   transcription tools and rules — subagents must follow SPEC.md
+tree/tools/, tree/research/*.md                   tree tools; research write-ups (also in the notes table)
+atlas/                                            the site (index.html, src/, basemap/) and the Redivis scripts (scripts/)
 ```
 
 Catalog numbers (`kt`) are per unit, not fixed types: usually kt1 births, kt2 marriages, kt3 deaths, but 1808–1823 units
 (`1809a`, `1816b`…) differ. Use the catalog name (urodzenia / malzenstwa / zgony / zapowiedzi).
 
-## Commands (python3 -I; stdlib only)
+## Commands
 
-- Download index scans: `skanoteka/tools/download_indexes.py --out data` (resumable; robots.txt asks 60 s between
-  page requests — the default)
-- Fetch individual act scans: `skanoteka/tools/fetch_act.py <year> <kt> --list` / `<year> <kt> <file.jpg>`
+Python tools: `python3 -I`, stdlib only; they read and write under `.data/` (env `GENEALOGY_DATA` overrides). Node
+scripts: Node ≥ 22, run in `atlas/` (`npm --prefix atlas run …` from the root).
+
+- **Get the data**: `npm run data:pull` (tables, GEDCOM, act scans, listing cache; ~100 MB, files already up to date
+  are skipped); `-- scans 1870 1871/kt1_urodzenia` for index scans; `-- archive <prefix>`; `-- all`;
+  `--version current` for the release. Tables are overwritten: push local changes first.
+- **Send changes back**: `npm run data:push` = `upload-sources.mjs` (CSV tables replaced, new files added; skips
+  anything not in `.data`; refuses to shrink a table unless `--allow-shrink`; files already on Redivis are never
+  replaced) + `sync-redivis.mjs` (atlas tables from `tree/viz/data.json`). Checks: `npm run sources:check`,
+  `data:check`; afterwards `sources:verify` (row counts, MD5 of every local file) and `data:verify [next|current]`.
+  Never releases; release only with the user's OK.
+- Download index scans: `skanoteka/tools/download_indexes.py --out .data/skanoteka/data` (resumable; robots.txt asks
+  60 s between page requests — the default), then `data:push`
+- Fetch individual act scans: `skanoteka/tools/fetch_act.py <year> <kt> --list` / `<year> <kt> <file.jpg>` (into
+  `.data`), then `data:push`
 - Rebuild the merged index + Geneteka check: `skanoteka/tools/merge_and_compare.py` (also links Cyrillic surnames to
   pre-1868 spellings via `link_cyrillic.py`)
 - Per-catalog act-number gaps/duplicates, missing first pages: `skanoteka/tools/check_consistency.py --from <year>`
-- Tree checks: `tree/tools/validate_tree.py tree/kruger24Nov.ged skanoteka/transcriptions/index_all.csv out.md`
-- Rebuild atlas data (people, places, record links, scan copies): `cd tree && python3 tools/build_viz_data.py`
-- Tree with the proposals merged in: `cd tree && python3 tools/make_gedcom.py` → `kruger24Nov_with_additions.ged`
+- Tree checks: `tree/tools/validate_tree.py .data/tree/kruger24Nov.ged .data/skanoteka/transcriptions/index_all.csv out.md`
+- Rebuild atlas data (people, places, record links): `python3 -I tree/tools/build_viz_data.py` → `.data/tree/viz/data.json`;
+  `record.scan` is the act scan's path in act_scans
+- Tree with the proposals merged in: `python3 -I tree/tools/make_gedcom.py` → `.data/tree/kruger24Nov_with_additions.ged`
   (new records @IKR###@/@FKR###@, citations to @S0129@ with act + Skanoteka link, QUAY 3 = act read, 1 = index only)
-- Run the atlas locally: `cd tree/viz && python3 -m http.server 8765` → http://localhost:8765/krueger-family-atlas.html
-  (it fetches data files, so `file://` won't work). Republish to the same artifact URL after changes.
-- Production app locally: `cd atlas && npm run dev` → http://localhost:8766/ (preview config `atlas`). Test signed-in Redivis loading in the user's Chrome (Claude in Chrome): passkey
-  sign-in doesn't work in the built-in browser pane, and the pane blocks popups Claude opens.
-- Redivis (Node ≥ 22, in `atlas/`): `npm run data:check` (build + check, no upload), `npm run data:upload` (to `:next`,
-  replaces tables, adds new scans only; never releases), `npm run data:verify [next|current]`. Run
-  `build_viz_data.py` first. First run signs in through the browser (cached in `~/.redivis`); the dataset is private,
-  so a wrong account shows up as "Not found" — the upload prints which account it is using. Release on Redivis only
-  with the user's OK. Source data: `npm run sources:check | sources:upload | sources:verify` (file tables append and
-  skip paths already there; verify compares every file's MD5 with Redivis's `md5_hash`).
+- Site locally: `npm run dev` → http://localhost:8766/ (preview config `atlas`; `?source=local` reads `.data`). Test
+  signed-in Redivis loading in the user's Chrome (Claude in Chrome): passkey sign-in doesn't work in the built-in
+  browser pane, and the pane blocks popups Claude opens.
+- Redivis sign-in for scripts: first run opens the browser (cached in `~/.redivis`, account ianmathews91). The dataset
+  is private, so a wrong account shows up as "Not found"; the scripts print which account they use.
+- Publish the site: commit and push to `main`; `.github/workflows/pages.yml` deploys `atlas/` (~30 s).
+- Dataset documentation on Redivis: edit `docs/redivis/*` (abstract, methodology, usage, contents, status), then
+  `npm run docs:check` / `docs:push` (wrapped lines are joined; Redivis shows every newline as a break).
 
 ## Conventions and lessons
 
 - **Surnames are kept both as written and normalised** (user's choice). Cyrillic (1868+) goes in `_as_written`; `_norm`
   is a literal Polish-spelling transliteration (Г→G); `link_cyrillic.py` later maps to the family's pre-1868 spelling.
 - **Subagents for transcription**: model Opus at normal effort (user's choice after a bake-off; Haiku is unusable, Sonnet
-  misreads more surnames). Brief them with SPEC.md, full-resolution crops, act-number check, write only new files to
-  `raw/`, and **no subagents/forks of their own** (one fork-happy agent burned ~14% of the 5-hour limit in minutes).
+  misreads more surnames). Pull the catalog's scans first (`data:pull -- scans <unit>`), brief them with SPEC.md,
+  full-resolution crops, act-number check, write only new files to `.data/skanoteka/transcriptions/raw/` (then
+  `data:push`), and **no subagents/forks of their own** (one fork-happy agent burned ~14% of the 5-hour limit in minutes).
 - **Usage**: the account has extra usage enabled, so hitting the 5-hour limit bills instead of stopping. Check usage
   (`get_usage`) whenever a subagent finishes; run ~4 transcription subagents at a time, not 8 (8 used ~40% in 25 min).
   Stop launching at ~85%, stop running agents at ~95% (stop earlier if it's climbing fast).
@@ -104,5 +119,9 @@ Catalog numbers (`kt`) are per unit, not fixed types: usually kt1 births, kt2 ma
 - **Skanoteka scans**: a catalog's first index page can hide inside the last act scan (1864 deaths); check that running
   numbers start at 1. Act files are named by act number or range (`021.jpg`, `041-042.jpg`).
 - Python on this Mac lacks CA certificates; scripts fall back to `/etc/ssl/cert.pem`.
+- **Redivis quirks**: uploads to the same draft version add up ("replace" only replaces the previous version's data),
+  so each table keeps exactly one upload named `<table>.csv` (upload-sources removes others). Setting
+  `uploadMergeStrategy` on an existing file table returns HTTP 500. Row order isn't kept, hence `source_row`. Each
+  file has a base64 `md5_hash`. Reference tables by id in the page (`people:r0pc`, `act_scans:mmn4`, …).
 - The artifact viewer blocks external tiles/images, so the basemap is our own simplified OSM data (`tools/simplify_osm.py`)
   published beside the page; borders and German place names per era are simplified, hand-coded in the page.

@@ -9,11 +9,14 @@ export const GENEALOGY = resolve(ATLAS, '..');
 // The dataset the atlas reads from. Uploads always go to its unreleased "next" version.
 export const DATASET = process.env.ATLAS_DATASET || 'ianmathews91.genealogy:9xa0';
 
-// Sources live outside this repo, in the research folders (see ../CLAUDE.md). Override with env vars if moved.
+// The data is not in the repository: it lives on Redivis, and the tools work on a local working copy of it laid
+// out like the project folders, $GENEALOGY_DATA or <repo>/.data (npm run data:pull fills it).
+export const DATA = resolve(process.env.GENEALOGY_DATA || resolve(GENEALOGY, '.data'));
+
 export const SOURCES = {
-	data: process.env.ATLAS_DATA_JSON || resolve(GENEALOGY, 'tree/viz/data.json'),
-	scans: process.env.ATLAS_SCANS_DIR || resolve(GENEALOGY, 'skanoteka/data/id1196'),
-	index: process.env.ATLAS_INDEX_CSV || resolve(GENEALOGY, 'skanoteka/transcriptions/index_all.csv'),
+	data: process.env.ATLAS_DATA_JSON || resolve(DATA, 'tree/viz/data.json'),
+	scans: process.env.ATLAS_SCANS_DIR || resolve(DATA, 'skanoteka/data/id1196'),
+	index: process.env.ATLAS_INDEX_CSV || resolve(DATA, 'skanoteka/transcriptions/index_all.csv'),
 };
 
 export const BUILD_DIR = resolve(ATLAS, 'build/tables');

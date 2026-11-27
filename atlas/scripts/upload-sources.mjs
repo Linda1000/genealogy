@@ -1,261 +1,160 @@
 #!/usr/bin/env node
-// Uploads all the research source data (scans, transcriptions, research tables, GEDCOM, notes, working files) to
-// the unreleased ("next") version of the Redivis dataset, so the project folder can hold code only.
-// See tree/PRODUCTION_PLAN.md, "Phase 2b". The atlas tables themselves are handled by sync-redivis.mjs.
+// Uploads the research source data from the local working copy (.data/, see layout.mjs) to the unreleased ("next")
+// version of the Redivis dataset: transcriptions, research tables, GEDCOM, scans and working files. The atlas tables
+// themselves are pushed by sync-redivis.mjs. `npm run data:push` runs both.
 //
-//   npm run sources:check    build the generated tables, count everything, upload nothing
-//   npm run sources:upload   upload: tables are replaced; files already in a file table are skipped
-//   npm run sources:verify   compare Redivis with the local files (row counts; every file by MD5)
+//   npm run sources:check    count what would be uploaded; upload nothing
+//   npm run sources:upload   upload: tables are replaced, new files are added (files already there are skipped)
+//   npm run sources:verify   compare Redivis with the local copy (row counts; every local file by MD5)
 //
-// Nothing local is changed or deleted.
+// Only what is in the local copy is uploaded: a table whose file isn't there is skipped, not emptied. A table is
+// not replaced by one with fewer rows unless --allow-shrink is given (a guard against pushing a partial copy).
+// Nothing local is changed.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
-import { DATASET, GENEALOGY, parseCsv } from './lib.mjs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { CATALOG_LISTING, CSV_TABLES, D, FILE_TABLES, TRANSCRIPTIONS, localFiles } from './layout.mjs';
+import { DATA, DATASET, GENEALOGY, parseCsv } from './lib.mjs';
 
-const mode = process.argv.includes('--verify') ? 'verify' : process.argv.includes('--dry-run') ? 'check' : 'upload';
-const G = (...p) => resolve(GENEALOGY, ...p);
-const SCANS_ROOT = G('skanoteka/data/id1196');
+const args = process.argv.slice(2);
+const mode = args.includes('--verify') ? 'verify' : args.includes('--dry-run') ? 'check' : 'upload';
+const allowShrink = args.includes('--allow-shrink');
 const BUILD = resolve(GENEALOGY, 'atlas/build/sources');
 
-// ---- file listing helpers ------------------------------------------------------------------------------------------
-function walk(dir) {
-	const out = [];
-	for (const e of readdirSync(dir, { withFileTypes: true })) {
-		if (e.name === '.DS_Store' || e.name === '__pycache__') continue;
-		const p = join(dir, e.name);
-		if (e.isDirectory()) out.push(...walk(p));
-		else if (e.isFile()) out.push(p);
-	}
-	return out;
-}
-const rel = (root, p) => relative(root, p).split(sep).join('/');
-// [{path, name}] for the files under root matching keep(relPath)
-const filesUnder = (root, keep = () => true) =>
-	walk(root).map((p) => ({ path: p, name: rel(root, p) })).filter((f) => keep(f.name));
-
-// ---- generated tables ------------------------------------------------------------------------------------------------
 const csvCell = (v) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-function writeCsv(path, header, rows) {
-	writeFileSync(path, [header, ...rows].map((r) => r.map((c) => csvCell(String(c ?? ''))).join(',')).join('\n') + '\n');
-}
+const writeCsv = (path, header, rows) =>
+	writeFileSync(path, [header, ...rows].map((r) => r.map((c) => csvCell(String(c ?? ''))).join(',')).join('\r\n') + '\r\n');
 
-function buildGenerated() {
-	mkdirSync(BUILD, { recursive: true });
-	// Every file Skanoteka lists, from the cached listing pages (reuses the downloader's parser)
-	execFileSync('python3', ['-I', G('skanoteka/tools/catalog_listing.py'), join(SCANS_ROOT, '_cache'), join(BUILD, 'skanoteka_catalog_files.csv')], { stdio: 'inherit' });
-	// All per-catalog transcriptions in one table, with the catalog file each row came from
-	const dir = G('skanoteka/transcriptions/raw');
-	let header;
-	const rows = [];
-	for (const f of readdirSync(dir).filter((f) => f.endsWith('.csv')).sort()) {
-		const csv = parseCsv(readFileSync(join(dir, f), 'utf8'));
-		header ??= csv.header;
-		if (csv.header.join() !== header.join()) throw new Error(`${f}: different columns`);
-		for (const r of csv.rows) rows.push([...r, f.replace(/\.csv$/, '')]);
+// ---- the tables to upload, as CSV files with source_row (and source_catalog) added ---------------------------------
+mkdirSync(BUILD, { recursive: true });
+const uploads = []; // {table, description, file, rows}
+const skipped = [];
+
+for (const t of CSV_TABLES) {
+	const src = D(t.path);
+	if (!existsSync(src)) {
+		skipped.push(`${t.table} (no ${t.path})`);
+		continue;
 	}
-	writeCsv(join(BUILD, 'index_transcriptions.csv'), [...header, 'source_catalog'], rows);
-	return { transcriptionCatalogs: readdirSync(dir).filter((f) => f.endsWith('.csv')).length };
+	const { header, rows } = parseCsv(readFileSync(src, 'utf8'));
+	const file = join(BUILD, `${t.table}.csv`);
+	writeCsv(file, [...header, 'source_row'], rows.map((r, i) => [...r, i + 1]));
+	uploads.push({ ...t, file, rows: rows.length });
 }
 
-// ---- what goes where -----------------------------------------------------------------------------------------------
-const TABULAR = [
-	{
-		table: 'index_scan_manifest',
-		file: G('skanoteka/data/id1196/manifest.csv'),
-		description:
-			'One row per downloaded index page scan (Lipno ev.-augsb. parish, Skanoteka collection 1196): unit, catalog, ' +
-			'file, size and Skanoteka URLs. local_path is the file\'s path in the index_scans file table.',
-	},
-	{
-		table: 'skanoteka_catalog_files',
-		file: join(BUILD, 'skanoteka_catalog_files.csv'),
-		description:
-			'Every file Skanoteka lists for the Lipno ev.-augsb. collection (id 1196), per unit and catalog, in order: ' +
-			'index pages (is_index, names starting Sk) and act scans. Built from the cached listing pages; it is the ' +
-			'inventory used to download index pages and fetch acts.',
-	},
-	{
-		table: 'index_transcriptions',
-		file: join(BUILD, 'index_transcriptions.csv'),
-		description:
-			'The index transcriptions as written by the transcribers, one row per index entry, before merging. ' +
-			'source_catalog is the catalog file (<unit>_kt<N>). lipno_index is built from this table (it adds the ' +
-			'Cyrillic-to-family-spelling links in norm_source). Rules: SPEC.md in the code repository.',
-	},
-	{
-		table: 'geneteka_sample',
-		file: G('skanoteka/geneteka/sample_1808-1830.csv'),
-		description: 'Records from Geneteka (geneteka.genealodzy.pl) for Lipno ev. 1808–1830, used to validate the transcriptions.',
-	},
-	{
-		table: 'proposed_additions',
-		file: G('tree/research/proposed_additions.csv'),
-		description: 'Research: people and facts proposed for addition to the family tree, with evidence and confidence.',
-	},
-	{
-		table: 'person_records',
-		file: G('tree/research/person_records.csv'),
-		description: 'Research: links between people in the tree and parish acts (unit, catalog, act, role).',
-	},
-	{
-		table: 'kruger_births_1858_1880_acts',
-		file: G('tree/research/kruger_births_1858_1880_acts.csv'),
-		description: 'Research: Krüger birth acts 1858–1880 read in full (child, parents, ages, places, witnesses).',
-	},
-	{
-		table: 'kruger_births_1858_1880_candidates',
-		file: G('tree/research/kruger_births_1858_1880_candidates.csv'),
-		description: 'Research: Krüger births 1858–1880 found in the index, the candidates for kruger_births_1858_1880_acts.',
-	},
-	{
-		table: 'gazetteer',
-		file: G('tree/places/gazetteer.csv'),
-		description: 'Places in the research with coordinates (OpenStreetMap Nominatim), names found in the records and role.',
-	},
-];
-
-const ARCHIVE_PATHS = [
-	'skanoteka/transcriptions/validation_1808-1830.csv',
-	'skanoteka/transcriptions/index_1810.csv',
-	'skanoteka/transcriptions/index_1810_vs_geneteka.csv',
-	'skanoteka/transcriptions/remaining_catalogs.txt',
-	'skanoteka/transcriptions/alt_versions',
-	'skanoteka/transcriptions/bakeoff',
-	'skanoteka/transcriptions/partial_drafts',
-	'skanoteka/geneteka/lipno_births_1810-1811.csv',
-	'skanoteka/geneteka/lipno_deaths_1810-1811.csv',
-	'skanoteka/data/id1196/_cache',
-	'tree/places',
-	'tree/viz/basemap_src',
-	'lipno-genealogy-conversation.pdf',
-];
-const archiveFiles = () =>
-	ARCHIVE_PATHS.flatMap((p) => (statSync(G(p)).isDirectory() ? filesUnder(G(p)).map((f) => f.path) : [G(p)]))
-		.filter((p) => !p.endsWith(`${sep}gazetteer.csv`))
-		.map((p) => ({ path: p, name: rel(GENEALOGY, p) }));
-
-const FILE_TABLES = [
-	{
-		table: 'index_scans',
-		files: () => filesUnder(SCANS_ROOT, (n) => n.endsWith('.jpg') && !n.includes('/acts/')),
-		description:
-			'Scans of the alphabetical index pages of the Lipno ev.-augsb. parish registers (Skanoteka collection 1196), ' +
-			'named <unit>/kt<N>_<catalog>/<file> as downloaded. 1864/kt3_zgony/extra/ holds the deaths index page that ' +
-			'Skanoteka files inside the last act scan.',
-	},
-	{
-		table: 'act_scans',
-		files: () => filesUnder(SCANS_ROOT, (n) => n.endsWith('.jpg') && n.includes('/acts/')),
-		description:
-			'Scans of individual parish acts fetched from Skanoteka, named <unit>/kt<N>_<catalog>/acts/<act or range>.jpg.',
-	},
-	{
-		table: 'gedcom',
-		files: () => readdirSync(G('tree')).filter((f) => f.endsWith('.ged')).map((f) => ({ path: G('tree', f), name: f })),
-		description:
-			'The family tree as GEDCOM: kruger24Nov.ged is the Gramps export; kruger24Nov_with_additions.ged has the ' +
-			'research proposals merged in (new records @IKR###@/@FKR###@, citations to @S0129@).',
-	},
-	{
-		table: 'notes',
-		files: () => readdirSync(G('tree/research')).filter((f) => f.endsWith('.md')).map((f) => ({ path: G('tree/research', f), name: f })),
-		description: 'Research write-ups (Markdown): the Karl Krüger findings and the tree validation report.',
-	},
-	{
-		table: 'archive',
-		files: archiveFiles,
-		description:
-			'Working files kept for reference, under their original project paths: transcription validation and model ' +
-			'bake-off, partial drafts, Geneteka extracts, geocoding intermediates, the raw OpenStreetMap basemap source, ' +
-			'the cached Skanoteka listing pages (parsed into skanoteka_catalog_files) and the research conversation.',
-	},
-];
-
-// ---- run -----------------------------------------------------------------------------------------------------------
-const gen = buildGenerated();
-const fileSets = FILE_TABLES.map((t) => ({ ...t, list: t.files() }));
-console.log(`Dataset: ${DATASET}:next  (${mode})`);
-for (const t of TABULAR) {
-	const n = parseCsv(readFileSync(t.file, 'utf8')).rows.length;
-	t.rows = n;
-	console.log(`  ${t.table.padEnd(36)} ${String(n).padStart(7)} rows`);
+{
+	const dir = D(TRANSCRIPTIONS.dir);
+	const catalogs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.csv')).sort() : [];
+	if (!catalogs.length) skipped.push(`${TRANSCRIPTIONS.table} (no ${TRANSCRIPTIONS.dir}/)`);
+	else {
+		let header;
+		const rows = [];
+		for (const f of catalogs) {
+			const csv = parseCsv(readFileSync(join(dir, f), 'utf8'));
+			header ??= csv.header;
+			if (csv.header.join() !== header.join()) throw new Error(`${f}: different columns from the other catalogs`);
+			csv.rows.forEach((r, i) => rows.push([...r, f.replace(/\.csv$/, ''), i + 1]));
+		}
+		const file = join(BUILD, `${TRANSCRIPTIONS.table}.csv`);
+		writeCsv(file, [...header, 'source_catalog', 'source_row'], rows);
+		uploads.push({ ...TRANSCRIPTIONS, file, rows: rows.length, catalogs: catalogs.length });
+	}
 }
-console.log(`  (index_transcriptions from ${gen.transcriptionCatalogs} catalog files)`);
-for (const t of fileSets) {
-	const bytes = t.list.reduce((n, f) => n + statSync(f.path).size, 0);
-	t.bytes = bytes;
-	console.log(`  ${t.table.padEnd(36)} ${String(t.list.length).padStart(7)} files  ${(bytes / 1e6).toFixed(1).padStart(7)} MB`);
-	const dup = t.list.length - new Set(t.list.map((f) => f.name)).size;
-	if (dup) throw new Error(`${t.table}: ${dup} duplicate names`);
+
+{
+	const cache = D(CATALOG_LISTING.cache);
+	if (!existsSync(cache)) skipped.push(`${CATALOG_LISTING.table} (no ${CATALOG_LISTING.cache}/)`);
+	else {
+		const file = join(BUILD, `${CATALOG_LISTING.table}.csv`);
+		execFileSync('python3', ['-I', resolve(GENEALOGY, 'skanoteka/tools/catalog_listing.py'), cache, file], { stdio: ['ignore', 'ignore', 'inherit'] });
+		uploads.push({ ...CATALOG_LISTING, file, rows: parseCsv(readFileSync(file, 'utf8')).rows.length });
+	}
 }
+
+const fileSets = FILE_TABLES.map((t) => ({ ...t, list: localFiles(t) }));
+const md5 = (p) => createHash('md5').update(readFileSync(p)).digest('base64');
+
+console.log(`Data: ${DATA}\nDataset: ${DATASET}:next  (${mode})`);
+for (const u of uploads) console.log(`  ${u.table.padEnd(36)} ${String(u.rows).padStart(7)} rows${u.catalogs ? ` (from ${u.catalogs} catalog files)` : ''}`);
+for (const t of fileSets) console.log(`  ${t.table.padEnd(36)} ${String(t.list.length).padStart(7)} local files`);
+if (skipped.length) console.log(`  not in the local copy, skipped: ${skipped.join('; ')}`);
 if (mode === 'check') process.exit(0);
 
+// ---- Redivis ---------------------------------------------------------------------------------------------------------
 const redivis = (await import('redivis')).default;
 await redivis.authorize();
 const me = await redivis.currentUser().catch(() => null);
 console.log(`Signed in to Redivis as ${me?.name ?? 'unknown'}`);
 const dataset = mode === 'verify' ? redivis.dataset(`${DATASET}:next`) : await redivis.dataset(DATASET).createNextVersion({ ifNotExists: true });
+const remoteRows = async (table) => ((await table.exists()) ? Number((await table.get()).properties?.numRows) : null);
+const remoteFiles = async (table) => ((await table.exists()) ? new Map((await table.listFiles()).map((f) => [f.path, f])) : new Map());
+const problems = [];
 
-if (mode === 'upload') {
-	for (const t of TABULAR) {
-		const table = dataset.table(t.table);
-		const exists = await table.exists();
-		if (exists) await table.update({ description: t.description, uploadMergeStrategy: 'replace' });
-		else await table.create({ description: t.description, uploadMergeStrategy: 'replace' });
-		process.stdout.write(`${exists ? 'Updating' : 'Created'} ${t.table}… `);
-		const up = await table.upload(basename(t.file)).create(t.file, { type: 'delimited', hasHeaderRow: true, replaceOnConflict: true, removeOnFail: true });
-		console.log(`${up.properties?.numRows ?? '?'} rows`);
+// Each table holds exactly one upload, named <table>.csv. Uploads to the same draft version add up (the "replace"
+// strategy only replaces the previous version's data), so an upload under any other name, e.g. from an earlier run
+// that named it after its file, would double the rows: remove those first.
+async function removeOtherUploads(table, keep) {
+	if (!(await table.exists())) return [];
+	const others = (await table.listUploads()).filter((up) => up.name !== keep);
+	for (const up of others) await up.delete();
+	return others.map((up) => up.name);
+}
+
+for (const u of uploads) {
+	const table = dataset.table(u.table);
+	if (mode === 'upload') {
+		const removed = await removeOtherUploads(table, `${u.table}.csv`);
+		if (removed.length) console.log(`  ${u.table}: removed earlier upload(s) ${removed.join(', ')}`);
 	}
-	for (const t of fileSets) {
-		const table = dataset.table(t.table);
-		const exists = await table.exists();
-		if (exists) await table.update({ description: t.description, uploadMergeStrategy: 'append' });
-		else await table.create({ description: t.description, uploadMergeStrategy: 'append', isFileIndex: true });
-		const present = exists ? new Set((await table.listFiles()).map((f) => f.path)) : new Set();
-		const todo = t.list.filter((f) => !present.has(f.name));
-		process.stdout.write(`${exists ? 'Updating' : 'Created'} ${t.table}: ${present.size} there, adding ${todo.length}… `);
+	const before = await remoteRows(table);
+	if (mode === 'verify') {
+		console.log(`  ${u.table.padEnd(36)} ${String(before).padStart(7)} rows (local ${u.rows})`);
+		if (before !== u.rows) problems.push(`${u.table}: ${before} rows on Redivis, ${u.rows} local`);
+		continue;
+	}
+	if (before != null && u.rows < before && !allowShrink) {
+		problems.push(`${u.table}: not uploaded, it would shrink from ${before} to ${u.rows} rows (use --allow-shrink if that is intended)`);
+		continue;
+	}
+	if (before == null) await table.create({ description: u.description, uploadMergeStrategy: 'replace' });
+	else await table.update({ description: u.description, uploadMergeStrategy: 'replace' });
+	const up = await table.upload(`${u.table}.csv`).create(u.file, { type: 'delimited', hasHeaderRow: true, replaceOnConflict: true, removeOnFail: true });
+	console.log(`  ${u.table.padEnd(36)} ${String(up.properties?.numRows ?? '?').padStart(7)} rows (was ${before ?? 'new'})`);
+}
+
+for (const t of fileSets) {
+	const table = dataset.table(t.table);
+	const remote = await remoteFiles(table);
+	const changed = t.list.filter((f) => remote.has(f.name) && remote.get(f.name).properties?.md5_hash !== md5(f.path));
+	const todo = t.list.filter((f) => !remote.has(f.name));
+	if (mode === 'verify') {
+		console.log(`  ${t.table.padEnd(36)} ${String(remote.size).padStart(7)} files on Redivis; local ${t.list.length}: ${t.list.length - todo.length - changed.length} identical, ${changed.length} different, ${todo.length} only local`);
+		if (todo.length || changed.length) problems.push(`${t.table}: ${todo.length} local files not on Redivis, ${changed.length} differ (e.g. ${[...todo, ...changed].slice(0, 3).map((f) => f.name).join(', ')})`);
+		continue;
+	}
+	if (changed.length) problems.push(`${t.table}: ${changed.length} files changed locally but are already on Redivis and were not replaced (file tables only add): ${changed.slice(0, 5).map((f) => f.name).join(', ')}`);
+	if (!remote.size && !(await table.exists())) await table.create({ description: t.description, uploadMergeStrategy: 'append', isFileIndex: true });
+	// (setting uploadMergeStrategy on an existing file table returns a 500 from the API; file tables only add anyway)
+	else await table.update({ description: t.description });
+	process.stdout.write(`  ${t.table.padEnd(36)} ${String(remote.size).padStart(7)} files there, adding ${todo.length}`);
+	if (todo.length) {
 		let last = -1;
-		const started = Date.now();
-		if (todo.length) {
-			await table.addFiles({
-				files: todo,
-				onProgress: ({ filesUploaded, totalFiles, bytesUploaded, totalBytes }) => {
-					if (filesUploaded !== last && (filesUploaded % 100 === 0 || filesUploaded === totalFiles)) {
-						last = filesUploaded;
-						process.stdout.write(`${filesUploaded}/${totalFiles} (${(bytesUploaded / 1e6).toFixed(0)}/${(totalBytes / 1e6).toFixed(0)} MB) `);
-					}
-				},
-			});
-		}
-		console.log(`done in ${Math.round((Date.now() - started) / 1000)} s`);
+		await table.addFiles({
+			files: todo,
+			onProgress: ({ filesUploaded, totalFiles }) => {
+				if (filesUploaded !== last && (filesUploaded % 200 === 0 || filesUploaded === totalFiles)) {
+					last = filesUploaded;
+					process.stdout.write(` ${filesUploaded}/${totalFiles}`);
+				}
+			},
+		});
 	}
-	console.log(`\nUploaded to ${DATASET}:next. Not released. Nothing local was changed.`);
+	console.log('');
 }
 
-if (mode === 'verify') {
-	const problems = [];
-	for (const t of TABULAR) {
-		const props = (await dataset.table(t.table).get()).properties;
-		const n = Number(props?.numRows);
-		console.log(`  ${t.table.padEnd(36)} ${String(n).padStart(7)} rows (local ${t.rows})`);
-		if (n !== t.rows) problems.push(`${t.table}: ${n} rows, local ${t.rows}`);
-	}
-	for (const t of fileSets) {
-		const remote = new Map((await dataset.table(t.table).listFiles()).map((f) => [f.path, f]));
-		const missing = t.list.filter((f) => !remote.has(f.name));
-		// Every file: Redivis stores each file's MD5 (base64), so compare it with the local file's
-		const md5 = (p) => createHash('md5').update(readFileSync(p)).digest('base64');
-		const differ = t.list.filter((f) => remote.has(f.name) && remote.get(f.name).properties?.md5_hash !== md5(f.path));
-		const extra = [...remote.keys()].filter((n) => !t.list.some((f) => f.name === n));
-		console.log(`  ${t.table.padEnd(36)} ${String(remote.size).padStart(7)} files (local ${t.list.length}); missing ${missing.length}; MD5 differs ${differ.length}; only on Redivis ${extra.length}`);
-		if (missing.length) problems.push(`${t.table}: missing ${missing.slice(0, 5).map((f) => f.name).join(', ')}${missing.length > 5 ? '…' : ''}`);
-		if (differ.length) problems.push(`${t.table}: content differs for ${differ.slice(0, 5).map((f) => f.name).join(', ')}`);
-	}
-	if (problems.length) {
-		console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
-		process.exit(1);
-	}
-	console.log(`\nEverything local is on ${DATASET}:next.`);
+if (problems.length) {
+	console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
+	process.exit(1);
 }
+console.log(mode === 'verify' ? `\nThe local copy matches ${DATASET}:next.` : `\nUploaded to ${DATASET}:next. Not released.`);

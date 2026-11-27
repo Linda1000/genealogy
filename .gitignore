@@ -36,3 +36,6 @@ tree/viz/*
 
 # Build output
 atlas/build/
+
+# Local working copy of the Redivis data (npm --prefix atlas run data:pull)
+.data/

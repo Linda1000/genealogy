@@ -14,7 +14,11 @@
     "data:verify": "node scripts/verify-redivis.mjs",
     "sources:check": "node scripts/upload-sources.mjs --dry-run",
     "sources:upload": "node scripts/upload-sources.mjs",
-    "sources:verify": "node scripts/upload-sources.mjs --verify"
+    "sources:verify": "node scripts/upload-sources.mjs --verify",
+    "data:pull": "node scripts/pull-data.mjs",
+    "data:push": "node scripts/upload-sources.mjs && node scripts/sync-redivis.mjs",
+    "docs:check": "node scripts/dataset-docs.mjs",
+    "docs:push": "node scripts/dataset-docs.mjs --push"
   },
   "dependencies": {
     "redivis": "0.4.2"

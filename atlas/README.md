@@ -33,19 +33,26 @@ Scans are the original act scans in the `act_scans` file table; `records.scan_fi
 
 ## Updating the data (maintainers)
 
-Requires Node ≥ 22 and edit access to the Redivis dataset.
+Requires Node ≥ 22 and edit access to the Redivis dataset. The data is never in the repository: the tools work on
+a local working copy, `../.data/` (or `$GENEALOGY_DATA`), laid out like the project folders. `scripts/layout.mjs`
+says which table goes where.
 
 ```bash
 npm install
-npm run data:check       # build the atlas tables from tree/viz/data.json and check them; uploads nothing
-npm run data:upload      # upload them to the dataset's unreleased next version (signs in through the browser)
-npm run data:verify      # read them back from Redivis and compare
-npm run sources:check    # the research sources (scans, transcriptions, GEDCOM, research tables, archive)
-npm run sources:upload   #   … upload: tables replaced, files already there skipped
-npm run sources:verify   #   … compare every file's MD5 and every table's row count with Redivis
+npm run data:pull                 # fill .data from the next version: tables, GEDCOM, act scans, working files
+npm run data:pull -- scans 1870   # … plus index scans under a path prefix (or: archive <prefix>, all)
+# … run the tools (e.g. python3 -I ../tree/tools/build_viz_data.py) …
+npm run data:push                 # send changes back: sources (upload-sources.mjs) + atlas tables (sync-redivis.mjs)
+
+npm run sources:check | sources:verify   # what a push would send / compare .data with Redivis (row counts, file MD5s)
+npm run data:check | data:verify         # the atlas tables from .data/tree/viz/data.json / read back and compare
+npm run docs:check | docs:push           # the dataset's documentation, from ../docs/redivis/
 ```
 
-Then review the next version on Redivis and release it; the site shows the new release without a redeploy.
+A push never releases and never deletes. It replaces each table with its local file, skipping tables not in `.data`
+and refusing to make a table smaller unless given `--allow-shrink`; it adds new files to the file tables but never
+replaces one already there. Then review the next version on Redivis and release it; the site shows the new release
+without a redeploy.
 
 To work on the page: `npm run dev`, then open http://localhost:8766/ (or `/?source=local` offline).
 

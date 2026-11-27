@@ -20,7 +20,10 @@ import os
 import unicodedata
 from collections import Counter, defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Data is read from and written to the local working copy of the Redivis dataset: $GENEALOGY_DATA, default
+# <repo>/.data, filled by `npm --prefix atlas run data:pull` and sent back by `data:push` (see README).
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.join(os.environ.get("GENEALOGY_DATA") or os.path.join(REPO, ".data"), "skanoteka")
 RAW = os.path.join(ROOT, "transcriptions", "raw")
 
 

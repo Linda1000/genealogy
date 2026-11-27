@@ -169,8 +169,19 @@ those summaries into the Redivis overview if that matters.
    after checking the records' 44 scans are in `act_scans`. Verified: `data:verify` matches, a scan fetched by path
    is byte-identical, offline mode shows the originals. The artifact copy in `tree/viz/` still expects
    `scans/<flat name>`, so its scans no longer load with the new data.json: it is superseded by the site.
-3. **Rewrite the tools** to pull/push through Redivis (one tool at a time, each checked by running it and comparing its
-   output with the local version).
+3. **Rewrite the tools** to pull/push through Redivis — **done 2026-11-27**, more simply than planned: the Python
+   tools keep their code and read/write a local working copy `.data/` (gitignored; `$GENEALOGY_DATA` overrides) laid
+   out like the old folders (`ROOT` in each tool). `atlas/scripts/layout.mjs` maps tables ⇄ paths;
+   `npm run data:pull` (`pull-data.mjs`) fills `.data` (tables, GEDCOM, act scans, listing cache; `-- scans <prefix>`,
+   `-- archive`, `-- all`), `npm run data:push` = `upload-sources.mjs` + `sync-redivis.mjs`. Safety: tables whose
+   file isn't in `.data` are skipped; a table isn't shrunk without `--allow-shrink`; one upload per table (uploads in
+   one draft version add up — this doubled two tables once, which the shrink guard caught and the cleanup fixed);
+   `source_row`/`source_catalog` keep row order. Verified: a fresh pull is byte-identical for 732 files and
+   content-identical for the other 19 (LF vs CRLF; `index_all.csv` row order); `merge_and_compare.py` on `.data`
+   rebuilds `index_all.csv` and the validation file byte-identical; `build_viz_data.py` on `.data` rebuilds an
+   identical `data.json`; `sources:verify` on `.data` passes; offline preview from `.data` works.
+   Also: the dataset's abstract, Methodology (+ Status and next steps) and Usage (+ Contents) are written from
+   `docs/redivis/` by `npm run docs:push` (the API can't write custom documentation sections).
 4. **Release** v1.0 (user's call), then **delete the local data** (user's call, after a final verify against the
    release; a local zip or Time Machine backup first is sensible).
 5. **Repo + Pages** (Phase 3).
