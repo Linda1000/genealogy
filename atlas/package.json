@@ -1,0 +1,22 @@
+{
+  "name": "krueger-family-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Krüger Family Atlas: an interactive map, timeline and family tree of the Krüger family of Ryszewek (Lipno parish), with data stored in Redivis.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "data:check": "node scripts/sync-redivis.mjs --dry-run",
+    "data:upload": "node scripts/sync-redivis.mjs",
+    "data:verify": "node scripts/verify-redivis.mjs",
+    "sources:check": "node scripts/upload-sources.mjs --dry-run",
+    "sources:upload": "node scripts/upload-sources.mjs",
+    "sources:verify": "node scripts/upload-sources.mjs --verify"
+  },
+  "dependencies": {
+    "redivis": "0.4.2"
+  }
+}

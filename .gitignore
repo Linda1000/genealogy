@@ -1,0 +1,38 @@
+# Code and notes only. The data lives on Redivis (ianmathews91.genealogy) and in local copies that stay out of git;
+# see tree/PRODUCTION_PLAN.md (Phase 2b).
+
+# OS / tooling
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+node_modules/
+.venv/
+.cache/
+.claude/settings.local.json
+
+# Scans and other binary data
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.pdf
+*.ged
+
+# Data tables (CSV, caches) everywhere except test fixtures
+*.csv
+!**/fixtures/**/*.csv
+*.cache.json
+
+# Data folders
+skanoteka/data/
+skanoteka/geneteka/
+skanoteka/transcriptions/*
+!skanoteka/transcriptions/SPEC.md
+tree/places/
+tree/viz/*
+!tree/viz/krueger-family-atlas.html
+
+# Build output
+atlas/build/

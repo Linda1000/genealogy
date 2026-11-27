@@ -1,0 +1,1093 @@
+<meta charset="utf-8">
+<title>Krüger Family Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: tabs (Map | Relationships); Map = year bar, era banner, survey-style basemap + person panel, life timeline below.
+   Relationships = close-family chart centred on one person, or the whole tree (generation rows, pan/zoom), with relation and
+   place filters measured from a reference person + the same person panel. Survey-map palette: cool paper, ink, water, forest. */
+:root {
+  --bg: #eef2f1; --surface: #fbfcfc; --ink: #1c2b2f; --muted: #5d6e72; --line: #cfd8d7; --faint: #e3e9e8;
+  --water: #8db4cc; --water-fill: #cfe0ea; --forest: #dce8d6; --border: #7a5c99; --accent: #0e6f68; --accent-ink: #ffffff;
+  --f-kruger: #c8384f; --f-lemke: #2b78a8; --f-harbart: #c98a12; --f-krause: #4e9a6d; --f-schwanke: #8a5aa6; --f-other: #7f8c8d;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141c1e; --surface: #1b2528; --ink: #e3eaea; --muted: #94a5a8; --line: #33434a; --faint: #233035;
+  --water: #4a7d99; --water-fill: #213a48; --forest: #1f3326; --border: #b39ad1; --accent: #3fb6aa; --accent-ink: #0d1a1c;
+  --f-kruger: #ef6b7e; --f-lemke: #5aa9d8; --f-harbart: #e2a93a; --f-krause: #6fc08f; --f-schwanke: #b48bd0; --f-other: #98a5a6;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141c1e; --surface: #1b2528; --ink: #e3eaea; --muted: #94a5a8; --line: #33434a; --faint: #233035;
+  --water: #4a7d99; --water-fill: #213a48; --forest: #1f3326; --border: #b39ad1; --accent: #3fb6aa; --accent-ink: #0d1a1c;
+  --f-kruger: #ef6b7e; --f-lemke: #5aa9d8; --f-harbart: #e2a93a; --f-krause: #6fc08f; --f-schwanke: #b48bd0; --f-other: #98a5a6;
+  color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px }
+header h1 { font: 600 1.9rem/1.1 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance }
+header p { margin: .35rem 0 0; color: var(--muted); max-width: 72ch }
+.tabs { display: inline-flex; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden }
+.tabs a { font: 500 13px var(--body); padding: 7px 14px; color: var(--accent); text-decoration: none }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink) }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px }
+.year { font: 500 1.6rem/1 var(--mono); font-variant-numeric: tabular-nums; min-width: 4.2ch }
+.bar input[type=range] { flex: 1 1 240px; accent-color: var(--accent) }
+button { font: 500 13px var(--body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer }
+button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent) }
+button.ghost[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink) }
+button:focus-visible, input:focus-visible, a:focus-visible, .row:focus-visible, .chip:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.seg { display: inline-flex; gap: 0 } .seg button { border-radius: 0 } .seg button:first-child { border-radius: 4px 0 0 4px } .seg button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--body); color: var(--ink); background: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; user-select: none }
+.chip[aria-pressed="false"] { opacity: .45 }
+.sw { width: 10px; height: 10px; border-radius: 50% }
+.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px }
+.era { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 12px; border-left: 3px solid var(--border); background: var(--surface); border-radius: 0 6px 6px 0 }
+.era b { font: 600 1rem var(--display) }
+.era span { color: var(--muted); font-size: 13px }
+.main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0 }
+.mapbox { padding: 6px; position: relative }
+#map { width: 100%; height: auto; display: block; touch-action: none; cursor: grab }
+#map.dragging { cursor: grabbing }
+.zoomctl { position: absolute; top: 14px; right: 14px; display: grid; gap: 4px }
+.zoomctl button { width: 32px; height: 32px; padding: 0; font: 600 18px/1 var(--body) }
+.cap { font: 400 11px var(--mono); color: var(--muted); padding: 2px 10px 8px }
+#detail { padding: 14px 16px; display: grid; gap: 10px; align-content: start }
+#detail h2 { font: 600 1.35rem/1.15 var(--display); margin: 0 }
+.lbl { font: 500 11px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted) }
+.pill { display: inline-block; font: 500 11px var(--body); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted) }
+.pill.prop { border-style: dashed; color: var(--accent); border-color: var(--accent) }
+.evs { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; font-size: 13px }
+.evs .y { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted) }
+.rel a { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px }
+.ev-note { font-size: 12.5px; color: var(--muted); max-width: 60ch }
+.actions { display: flex; gap: 8px; flex-wrap: wrap }
+.tl { padding: 8px 0 12px }
+.tlhead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; padding: 6px 14px }
+.tlhead h3, .famhead h3 { font: 600 1.05rem var(--display); margin: 0 }
+.scrollx { overflow-x: auto }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted) }
+.famhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 14px }
+.famhead input { font: 14px var(--body); padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); min-width: 0; width: min(320px, 100%) }
+#fam text { fill: var(--ink) }
+svg text { fill: var(--ink) }
+.loading { padding: 40px; color: var(--muted); text-align: center }
+.recs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px }
+.rec { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: start }
+.rec .thumb { width: 56px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--faint); cursor: zoom-in }
+.rec .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block }
+.rec .meta { font-size: 13px; min-width: 0 }
+.rec .meta .y { font-family: var(--mono); color: var(--muted); margin-right: 6px }
+.rec .links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; margin-top: 2px }
+.rec .links a { color: var(--accent); text-underline-offset: 2px }
+.st { font: 500 10.5px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.st.read { color: var(--accent) }
+#viewer { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr);
+  padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(12px, env(safe-area-inset-left, 0px)) }
+#viewer header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 10px 4px }
+#viewer header b { font: 600 1.05rem var(--display) }
+#viewer header .links { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px }
+#viewer header a { color: var(--accent) }
+#vbody { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center }
+#vimg { max-width: 100%; height: auto; cursor: zoom-in; display: inline-block }
+#vimg.zoom { max-width: none; width: auto; cursor: zoom-out }
+.fbar { gap: 8px 16px }
+.fld { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; flex-wrap: wrap }
+.fld input, .fld select { font: 13px var(--body); padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); min-width: 0; max-width: 100% }
+.fld input { width: 200px }
+button.sm { padding: 4px 8px; font-size: 12px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+.fcount { font: 12px var(--mono); color: var(--muted); margin-left: auto }
+.treebox { position: relative; border-top: 1px solid var(--line) }
+#famMain.wide { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) }
+@media (max-width: 860px) { #famMain.wide { grid-template-columns: 1fr } }
+#tree { width: 100%; height: min(76vh, 860px); display: block; touch-action: none; cursor: grab; background: var(--surface); border-radius: 0 0 6px 6px }
+#tree.dragging { cursor: grabbing }
+#tree .lbl-far { display: none }
+#tree.far .lbl-near { display: none }
+#tree.far .lbl-far { display: inline }
+#tree.tiny .lbl-far { display: none }
+#tree.tiny .bg { fill: var(--fc); stroke: var(--fc) }
+#tree.tiny .sel .bg { stroke: var(--ink); stroke-width: 14 }
+#tree.tiny .star { font-size: 60px }
+.xb { display: inline-block; font: 600 11px var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 0 5px }
+.rels { display: grid; gap: 2px; font-size: 13px }
+.rels .via { color: var(--muted); font-size: 12px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Krüger Family Atlas</h1>
+      <p>The Krüger, Lemke and related families around Lipno and Toruń, 1700–1960. Hollow markers, dashed lines and dashed cards are research proposals from the Lipno parish records, not yet in the tree.</p>
+    </div>
+    <nav class="tabs" aria-label="Views"><a href="#map" id="tabMap">Map &amp; timeline</a><a href="#family" id="tabFam">Relationships</a></nav>
+  </header>
+
+  <section id="viewMap" class="wrap" style="gap:14px">
+    <div class="bar" role="group" aria-label="Year">
+      <span class="year" id="yearOut">1858</span>
+      <input id="year" type="range" min="1700" max="1960" step="1" value="1858" aria-label="Year">
+      <button id="play" type="button">Play</button>
+      <span class="seg" role="group" aria-label="Map extent"><button class="ghost" id="zAll" type="button" aria-pressed="true">Whole area</button><button class="ghost" id="zLip" type="button" aria-pressed="false">Around Lipno</button></span>
+      <label class="toggle"><input id="showProp" type="checkbox" checked> Proposed additions</label>
+      <label class="toggle"><input id="showOld" type="checkbox"> Relatives with no place here</label>
+    </div>
+    <div class="era" id="era" aria-live="polite"></div>
+    <div class="chips" id="chips" aria-label="Families"></div>
+    <div class="main" id="mapMain">
+      <div class="panel mapbox">
+        <svg id="map" viewBox="0 0 760 720" role="img" aria-label="Map of the Lipno–Toruń area"><text x="380" y="360" text-anchor="middle">Loading map…</text></svg>
+        <div class="zoomctl" role="group" aria-label="Map zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
+        <div class="cap">Scroll or pinch to zoom, drag to move. Rivers, lakes and forests: OpenStreetMap (today's landscape). Borders are simplified. Dots show where each person was last recorded by the chosen year.</div>
+      </div>
+      <div class="panel" id="detail" aria-live="polite"></div>
+    </div>
+    <div class="panel tl">
+      <div class="tlhead"><h3>Lives</h3>
+        <div class="legend"><span>● birth</span><span>◆ marriage</span><span>✕ death</span><span>□ residence</span><span>- - proposed</span></div></div>
+      <div class="scrollx"><svg id="timeline" role="img" aria-label="Timeline of lives"></svg></div>
+    </div>
+  </section>
+
+  <section id="viewFam" class="wrap" style="gap:14px" hidden>
+    <div class="bar fbar" role="group" aria-label="Tree options">
+      <span class="seg" role="group" aria-label="Chart"><button class="ghost" id="mClose" type="button" aria-pressed="true">Close family</button><button class="ghost" id="mWhole" type="button" aria-pressed="false">Whole tree</button></span>
+      <label class="fld">Relation to
+        <input id="refIn" list="names" placeholder="Person…" aria-label="Reference person">
+        <button class="ghost sm" id="refSel" type="button" title="Use the selected person as the reference">Use selected</button></label>
+      <label class="fld"><span class="sr">Show</span><select id="relF" aria-label="Relation filter">
+        <option value="all">Everyone</option><option value="direct">Direct line</option>
+        <option value="anc">Ancestors</option><option value="desc">Descendants</option>
+        <option value="blood">Blood relatives</option><option value="bloodsp">Blood relatives + spouses</option></select></label>
+      <label class="fld">Place <select id="locF" aria-label="Place filter"><option value="">Anywhere</option></select></label>
+      <label class="toggle"><input id="hideOthers" type="checkbox"> Hide others</label>
+      <label class="toggle"><input id="treeProp" type="checkbox" checked> Proposed additions</label>
+      <span class="fcount" id="fCount" aria-live="polite"></span>
+    </div>
+    <div class="main" id="famMain">
+      <div class="panel">
+        <div class="famhead">
+          <h3 id="famTitle">Family of</h3>
+          <div class="actions">
+            <input id="search" list="names" placeholder="Find a person…" aria-label="Find a person">
+            <datalist id="names"></datalist>
+            <button class="ghost" id="back" type="button">Back</button>
+          </div>
+        </div>
+        <div id="closeBox">
+          <div class="scrollx"><svg id="fam" role="img" aria-label="Family chart"></svg></div>
+          <div class="cap">Click anyone to centre the chart on them. Solid lines join parents to children; ◆ marks a marriage. Dashed cards are proposals; faded cards don't match the filters above.</div>
+        </div>
+        <div id="wholeBox" hidden>
+          <div class="treebox">
+            <svg id="tree" role="img" aria-label="Whole family tree"></svg>
+            <div class="zoomctl" role="group" aria-label="Tree zoom"><button type="button" id="tIn" aria-label="Zoom in">+</button><button type="button" id="tOut" aria-label="Zoom out">−</button><button type="button" id="tFit" aria-label="Fit whole tree" title="Fit whole tree">⤢</button></div>
+          </div>
+          <div class="cap">Scroll or pinch to zoom, drag to move. One row per generation; everyone appears once, so where lines meet again that is pedigree collapse — <b class="xb">×2</b> marks an ancestor reached by more than one line from the reference person (★). The highlighted line joins the selected person to the reference.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle">
+  <header>
+    <div><b id="vtitle"></b><div class="st" id="vsub"></div></div>
+    <div class="links"><span id="vlinks"></span><button class="ghost" id="vzoom" type="button">Zoom</button><button id="vclose" type="button">Close</button></div>
+  </header>
+  <div id="vbody"><img id="vimg" alt=""></div>
+</div>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (parent, x, y, s, attrs = {}) => { const t = el('text', { x, y, ...attrs }, parent); t.textContent = s; return t; };
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const FAM_COLORS = { 'Krüger': 'var(--f-kruger)', 'Lemke': 'var(--f-lemke)', 'Harbart': 'var(--f-harbart)', 'Krause': 'var(--f-krause)', 'Schwanke': 'var(--f-schwanke)' };
+const famColor = f => FAM_COLORS[f] || 'var(--f-other)';
+
+// ---------- eras (simplified) ----------
+// zones: N = north of the Drwęca incl. Toruń and Chełmno land; S = Dobrzyń land between the Vistula and Drwęca (Lipno);
+//        W = south-west bank of the Vistula (Kuyavia: Ciechocinek, Włocławek)
+const ERAS = [
+  { from: 1700, to: 1771, title: 'Polish–Lithuanian Commonwealth', N: 'Royal Prussia (Chełmno Voivodeship)', S: 'Dobrzyń Land, Poland', W: 'Kuyavia, Poland', border: null, de: false },
+  { from: 1772, to: 1792, title: 'After the First Partition (1772)', N: 'Kingdom of Prussia (West Prussia); Toruń still Polish', S: 'Poland', W: 'Poland', border: 'drweca', de: true },
+  { from: 1793, to: 1806, title: 'After the Second Partition (1793)', N: 'Prussia (West Prussia)', S: 'Prussia (South Prussia)', W: 'Prussia (South Prussia)', border: null, de: true },
+  { from: 1807, to: 1814, title: 'Duchy of Warsaw (1807–1815)', N: 'Duchy of Warsaw (Chełmno land, Toruń)', S: 'Duchy of Warsaw', W: 'Duchy of Warsaw', border: null, de: false },
+  { from: 1815, to: 1919, title: 'Congress Poland and Prussia (1815–1920)', N: 'Kingdom of Prussia, from 1871 German Empire (West Prussia)', S: 'Congress Poland (Russian Empire)', W: 'Congress Poland (Russian Empire)', border: 'congress', de: true },
+  { from: 1920, to: 1938, title: 'Second Polish Republic', N: 'Poland (Pomeranian Voivodeship)', S: 'Poland (Warsaw Voivodeship; Pomeranian from 1938)', W: 'Poland', border: null, de: false },
+  { from: 1939, to: 1945, title: 'German occupation (1939–1945)', N: 'Annexed: Reichsgau Danzig-Westpreußen', S: 'Annexed: Reichsgau Danzig-Westpreußen', W: 'Annexed: Reichsgau Wartheland', border: null, de: true, war: true },
+  { from: 1946, to: 1960, title: "People's Republic of Poland", N: 'Poland', S: 'Poland', W: 'Poland', border: null, de: false },
+];
+const eraOf = y => ERAS.find(e => y >= e.from && y <= e.to) || ERAS[ERAS.length - 1];
+// German names used while an area was Prussian/German; [from, to, name]
+const NAMES = {
+  'Toruń': [[1793, 1806, 'Thorn'], [1815, 1919, 'Thorn'], [1939, 1945, 'Thorn']],
+  'Golub-Dobrzyń': [[1815, 1919, 'Gollub / Dobrzyń'], [1939, 1945, 'Gollub']],
+  'Brodnica': [[1772, 1806, 'Strasburg'], [1815, 1919, 'Strasburg'], [1939, 1945, 'Strasburg']],
+  'Lubicz Górny': [[1772, 1806, 'Leibitsch'], [1815, 1919, 'Leibitsch'], [1939, 1945, 'Leibitsch']],
+  'Grębocin': [[1772, 1806, 'Grembotschin'], [1815, 1919, 'Grembotschin'], [1939, 1945, 'Grembotschin']],
+  'Lipno': [[1939, 1945, 'Leipe']], 'Włocławek': [[1939, 1945, 'Leslau']], 'Rypin': [[1939, 1945, 'Rippin']],
+  'Ciechocinek': [[1939, 1945, 'Hermannsbad']], 'Radzyń Chełmiński': [[1772, 1806, 'Rehden'], [1815, 1919, 'Rehden'], [1939, 1945, 'Rehden']],
+  'Lisnowo': [[1772, 1806, 'Groß Leistenau'], [1815, 1919, 'Groß Leistenau']],
+  'Wrocki': [[1815, 1919, 'Wrotzk']], 'Kruszyny': [[1815, 1919, 'Groß Kruschin']], 'Brudzawy': [[1815, 1919, 'Groß Brudzaw']],
+  'Książki': [[1815, 1919, 'Groß Ksionsken']], 'Gruta': [[1815, 1919, 'Gruta (Grutta)']], 'Watorowo': [[1815, 1919, 'Watterowo']],
+};
+const nameAt = (key, y) => { for (const [a, b, n] of NAMES[key] || []) if (y >= a && y <= b) return n; return key.replace(' Górny', '').replace(' (Buchowo Kikolskie)', '').replace(' (Stare Rybitwy)', ''); };
+const CONGRESS_BORDER = [[53.31,19.52],[53.26,19.40],[53.22,19.30],[53.16,19.16],[53.11,19.06],[53.09,19.00],[53.06,18.93],[53.05,18.87],[53.02,18.77],[52.996,18.707],[52.95,18.70],[52.91,18.68],[52.88,18.60],[52.85,18.50],[52.80,18.33]];
+
+// ---------- state ----------
+let people = [], byId = {}, places = {}, forest = [], water = { lakes: [], rivers: [] }, famList = [];
+const state = { year: 1858, sel: '@I332678024368@', fams: new Set(), prop: true, old: false, view: 'all',
+  mode: 'close', ref: null, relF: 'all', locF: '', hide: false };
+const PREFS = 'kfa-tree-prefs';
+const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ mode: state.mode, ref: state.ref, relF: state.relF, locF: state.locF, hide: state.hide })); } catch (e) {} };
+const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS) || '{}') || {}; } catch (e) { return {}; } };
+const famHistory = [];
+
+// ---------- map projection (free zoom: centre + latitude span) ----------
+const W = 760, H = 720, k = Math.cos(53.06 * Math.PI / 180);
+const VIEWS = { all: { lat: 53.06, lon: 18.93, span: 0.9 }, lipno: { lat: 52.835, lon: 19.18, span: 0.2 } };
+const MAX_SPAN = 1.0, MIN_SPAN = 0.02;
+let V = { ...VIEWS.all }, B = {}, s = 1;
+const ox = 20, oy = 20;
+function setView(v) {
+  V = { lat: Math.min(53.6, Math.max(52.5, v.lat)), lon: Math.min(19.7, Math.max(18.1, v.lon)), span: Math.min(MAX_SPAN, Math.max(MIN_SPAN, v.span)) };
+  s = (H - 40) / V.span;
+  const lonSpan = (W - 40) / (k * s);
+  B = { latMin: V.lat - V.span / 2, latMax: V.lat + V.span / 2, lonMin: V.lon - lonSpan / 2, lonMax: V.lon + lonSpan / 2 };
+}
+const wide = () => V.span > 0.6;
+const px = lon => ox + (lon - B.lonMin) * k * s, py = lat => oy + (B.latMax - lat) * s;
+const unproj = (x, y) => ({ lon: B.lonMin + (x - ox) / (k * s), lat: B.latMax - (y - oy) / s });
+const pathLL = pts => pts.map((p, i) => (i ? 'L' : 'M') + px(p[1]).toFixed(1) + ' ' + py(p[0]).toFixed(1)).join(' ');
+const pathXY = (pts, close) => pts.map((p, i) => (i ? 'L' : 'M') + px(p[0]).toFixed(1) + ' ' + py(p[1]).toFixed(1)).join(' ') + (close ? 'Z' : '');
+
+const map = $('#map');
+let gRoot, gEra, gPlaces, gPath, gPeople;
+function drawBase() {
+  map.replaceChildren();
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: 'var(--surface)' }, map);
+  gRoot = el('g', {}, map);
+  const root = gRoot;
+  el('path', { d: forest.map(r => pathXY(r, true)).join(' '), fill: 'var(--forest)', stroke: 'none' }, root);
+  el('path', { d: water.lakes.map(r => pathXY(r, true)).join(' '), fill: 'var(--water-fill)', stroke: 'var(--water)', 'stroke-width': .5 }, root);
+  for (const r of water.rivers) {
+    const w = r.name === 'Wisła' ? 3.6 : r.name === 'Drwęca' ? 2 : ['Skrwa', 'Tążyna', 'Mień', 'Osa', 'Rypienica'].includes(r.name) ? 1.2 : .7;
+    el('path', { d: pathXY(r.pts), fill: 'none', stroke: 'var(--water)', 'stroke-width': w * Math.min(2, Math.max(1, .5 / V.span)), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, root);
+  }
+  if (V.span > 0.35) {
+    txt(root, px(18.43), py(53.27), 'Wisła (Vistula)', { 'font-size': 12, 'font-style': 'italic', style: 'fill:var(--water)' });
+    txt(root, px(19.20), py(53.21), 'Drwęca', { 'font-size': 11, 'font-style': 'italic', style: 'fill:var(--water)', transform: `rotate(-38 ${px(19.20)} ${py(53.21)})` });
+  }
+  gEra = el('g', {}, root); gPlaces = el('g', {}, root); gPath = el('g', {}, root); gPeople = el('g', {}, root);
+  const pxPerKm = s / 111.32, km = [1, 2, 5, 10, 20, 50].find(v => v * pxPerKm >= 70) || 50, len = km * pxPerKm, sbx = W - 30 - len, sby = H - 18;
+  el('rect', { x: sbx - 6, y: sby - 22, width: len + 12, height: 30, fill: 'var(--surface)', opacity: .8 }, map);
+  el('line', { x1: sbx, x2: sbx + len, y1: sby, y2: sby, stroke: 'var(--ink)', 'stroke-width': 2 }, map);
+  txt(map, sbx + len / 2, sby - 6, km + ' km', { 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'var(--mono)' });
+}
+const TOWNS = ['Toruń', 'Włocławek', 'Golub-Dobrzyń', 'Rypin', 'Brodnica', 'Lipno', 'Ciechocinek'];
+const KEY = new Set(['Ryszewek', 'Złotoria', 'Morgowo', 'Tomaszewo', 'Lubicz Górny', 'Karnkowo', 'Grębocin', 'Rogówko']);
+function drawEraAndPlaces() {
+  gEra.replaceChildren(); gPlaces.replaceChildren();
+  const era = eraOf(state.year);
+  $('#era').innerHTML = `<b>${state.year} · ${esc(era.title)}</b><span>Lipno area: ${esc(era.S)}</span><span>Toruń &amp; Złotoria: ${esc(era.N)}</span><span>Włocławek side: ${esc(era.W)}</span>`;
+  if (era.border === 'congress' || era.border === 'drweca') {
+    const pts = era.border === 'drweca' ? CONGRESS_BORDER.slice(0, 10) : CONGRESS_BORDER;
+    el('path', { d: pathLL(pts), fill: 'none', stroke: 'var(--surface)', 'stroke-width': 5, opacity: .8 }, gEra);
+    el('path', { d: pathLL(pts), fill: 'none', stroke: 'var(--border)', 'stroke-width': 2, 'stroke-dasharray': '8 3 2 3' }, gEra);
+  }
+  if (wide()) {
+    const short = t => t.split(' (')[0].split(';')[0];
+    txt(gEra, px(18.47), py(53.43), short(era.N).toUpperCase(), { 'font-size': 11, 'letter-spacing': '.1em', style: 'fill:var(--border)' });
+    txt(gEra, px(19.06), py(52.665), short(era.S).toUpperCase(), { 'font-size': 11, 'letter-spacing': '.1em', style: 'fill:var(--border)' });
+  }
+  for (const [key, pl] of Object.entries(places)) {
+    const x = px(pl.lon), y = py(pl.lat);
+    if (x < 0 || x > W || y < 0 || y > H) continue;
+    const town = TOWNS.includes(key);
+    el(town ? 'rect' : 'circle', town ? { x: x - 3, y: y - 3, width: 6, height: 6, fill: 'var(--ink)' } : { cx: x, cy: y, r: 2.2, fill: 'var(--muted)' }, gPlaces);
+    if (town || KEY.has(key) || V.span < 0.45) {
+      const t = txt(gPlaces, x + 6, y - 5, nameAt(key, state.year), { 'font-size': town ? 12 : 11, 'font-weight': town ? 600 : 400, 'paint-order': 'stroke', stroke: 'var(--surface)', 'stroke-width': 3 });
+    }
+    const hit = el('circle', { cx: x, cy: y, r: 6, fill: 'transparent' }, gPlaces);
+    el('title', {}, hit).textContent = nameAt(key, state.year) + (pl.alt ? ' — ' + pl.alt : '') + (pl.admin ? ' (' + pl.admin + ')' : '');
+  }
+}
+
+// ---------- people on the map ----------
+function visible(p) {
+  if (!p.near) return false;
+  if (!state.fams.has(p.family)) return false;
+  if (!state.prop && p.status === 'proposed') return false;
+  if (!state.old && !p.regional) return false;
+  return true;
+}
+const placeAt = (p, y) => { let c = null; for (const e of p.events) if (e.year && e.year <= y && e.place) c = e.place; return c; };
+const aliveAt = (p, y) => p.start != null && p.start <= y && (p.end == null || y <= p.end);
+function drawPeople() {
+  gPeople.replaceChildren(); gPath.replaceChildren();
+  const y = state.year, groups = {};
+  for (const p of people) {
+    if (!visible(p) || !aliveAt(p, y)) continue;
+    const pl = placeAt(p, y); if (!pl || !places[pl]) continue;
+    (groups[pl] = groups[pl] || []).push(p);
+  }
+  for (const [pl, ps] of Object.entries(groups)) {
+    const cx = px(places[pl].lon), cy = py(places[pl].lat);
+    ps.sort((a, b) => a.family.localeCompare(b.family) || a.start - b.start);
+    ps.forEach((p, i) => {
+      const ring = Math.floor(i / 8), ang = (i % 8) / 8 * Math.PI * 2 + ring * .4, rad = ps.length === 1 ? 0 : 9 + ring * 8;
+      const sel = p.id === state.sel, now = p.events.some(e => e.year === y);
+      const c = el('circle', { cx: cx + Math.cos(ang) * rad, cy: cy + Math.sin(ang) * rad, r: sel ? 7 : now ? 6 : 4.5,
+        fill: p.status === 'proposed' ? 'var(--surface)' : famColor(p.family), stroke: sel ? 'var(--ink)' : famColor(p.family),
+        'stroke-width': p.status === 'proposed' ? 2 : sel ? 2.5 : 1, tabindex: 0, style: 'cursor:pointer' }, gPeople);
+      el('title', {}, c).textContent = `${p.name} · ${p.family} · ${nameAt(pl, y)}`;
+      c.addEventListener('click', () => select(p.id));
+    });
+  }
+  const p = byId[state.sel];
+  if (p && p.near) {
+    const pts = p.events.filter(e => e.place && places[e.place]).map(e => [places[e.place].lat, places[e.place].lon]);
+    if (pts.length > 1) el('path', { d: pathLL(pts), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '2 3' }, gPath);
+    pts.forEach(([la, lo]) => el('circle', { cx: px(lo), cy: py(la), r: 3, fill: 'var(--accent)' }, gPath));
+  }
+}
+
+// ---------- timeline ----------
+const tl = $('#timeline');
+function drawTimeline() {
+  tl.replaceChildren();
+  const vis = people.filter(visible).filter(p => p.start != null);
+  const y0 = state.old ? 1700 : 1760, y1 = 1960, rowH = 17, left = 210, right = 16, top = 26;
+  const groups = famList.filter(f => state.fams.has(f)).map(f => [f, vis.filter(p => p.family === f).sort((a, b) => a.start - b.start)]).filter(g => g[1].length);
+  const nRows = groups.reduce((n, g) => n + g[1].length + 1, 0);
+  const width = Math.max(720, tl.parentElement.clientWidth), height = top + nRows * rowH + 10;
+  tl.setAttribute('width', width); tl.setAttribute('height', height); tl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const tx = yr => left + (yr - y0) / (y1 - y0) * (width - left - right);
+  for (const e of ERAS) if (e.from > y0) el('line', { x1: tx(e.from), x2: tx(e.from), y1: top - 6, y2: height, stroke: 'var(--border)', 'stroke-opacity': .25, 'stroke-dasharray': '2 3' }, tl);
+  for (let yr = Math.ceil(y0 / 20) * 20; yr <= y1; yr += 20) {
+    el('line', { x1: tx(yr), x2: tx(yr), y1: top - 6, y2: height, stroke: 'var(--faint)' }, tl);
+    txt(tl, tx(yr), 14, yr, { 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'var(--mono)', style: 'fill:var(--muted)' });
+  }
+  let r = 0;
+  for (const [fam, ps] of groups) {
+    txt(tl, 8, top + r * rowH + 12, fam.toUpperCase(), { 'font-size': 12, 'font-weight': 600, 'letter-spacing': '.06em', style: `fill:${famColor(fam)}` });
+    r++;
+    for (const p of ps) {
+      const yy = top + r * rowH + 8, col = famColor(p.family), sel = p.id === state.sel;
+      if (sel) el('rect', { x: 0, y: yy - 9, width, height: rowH, fill: 'var(--faint)' }, tl);
+      txt(tl, 16, yy + 4, p.name.length > 30 ? p.name.slice(0, 29) + '…' : p.name, { 'font-size': 12, 'font-weight': sel ? 600 : 400 });
+      const sx0 = tx(Math.max(p.start, y0)), sx1 = tx(Math.min(p.end ?? p.start, y1));
+      el('line', { x1: sx0, x2: Math.max(sx1, sx0 + 2), y1: yy, y2: yy, stroke: col, 'stroke-width': p.status === 'proposed' ? 2 : 4,
+        'stroke-dasharray': p.status === 'proposed' ? '4 3' : '', 'stroke-linecap': 'round', opacity: p.endKnown || p.status === 'proposed' ? 1 : .55 }, tl);
+      for (const e of p.events) {
+        if (!e.year || e.year < y0) continue;
+        const ex = tx(e.year);
+        if (e.type === 'birth') el('circle', { cx: ex, cy: yy, r: 3.5, fill: p.status === 'proposed' || e.proposed ? 'var(--surface)' : col, stroke: col, 'stroke-width': 1.5 }, tl);
+        else if (e.type === 'marriage') el('rect', { x: ex - 3, y: yy - 3, width: 6, height: 6, transform: `rotate(45 ${ex} ${yy})`, fill: col }, tl);
+        else if (e.type === 'death' || e.type === 'burial') el('path', { d: `M${ex - 3.5} ${yy - 3.5} L${ex + 3.5} ${yy + 3.5} M${ex + 3.5} ${yy - 3.5} L${ex - 3.5} ${yy + 3.5}`, stroke: 'var(--ink)', 'stroke-width': 1.6 }, tl);
+        else if (e.type === 'residence') el('rect', { x: ex - 3, y: yy - 3, width: 6, height: 6, fill: 'none', stroke: col, 'stroke-width': 1.5 }, tl);
+      }
+      const hit = el('rect', { x: 0, y: yy - 9, width, height: rowH, fill: 'transparent', tabindex: 0, class: 'row', style: 'cursor:pointer' }, tl);
+      el('title', {}, hit).textContent = p.name;
+      hit.addEventListener('click', () => select(p.id));
+      hit.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(p.id); } });
+      r++;
+    }
+  }
+  const cx = tx(state.year);
+  el('line', { x1: cx, x2: cx, y1: top - 8, y2: height, stroke: 'var(--accent)', 'stroke-width': 1.5 }, tl);
+  txt(tl, cx + 4, top - 10, state.year, { 'font-size': 11, 'font-family': 'var(--mono)', style: 'fill:var(--accent)' });
+}
+
+// ---------- relationships ----------
+const siblingsOf = p => {
+  const out = new Map();
+  for (const par of p.parents) for (const c of byId[par]?.children || []) if (c !== p.id) {
+    const full = p.parents.length > 1 && p.parents.every(x => byId[c].parents.includes(x));
+    out.set(c, out.get(c) || full);
+  }
+  return [...out.entries()].map(([id, full]) => ({ id, full })).sort((a, b) => (byId[a.id].start ?? 9999) - (byId[b.id].start ?? 9999));
+};
+const fam = $('#fam');
+const CW = 158, CH = 50, GX = 14, GY = 70;
+function card(g, id, x, y, focus, note) {
+  const p = byId[id];
+  const grp = el('g', { class: 'card', tabindex: 0, style: 'cursor:pointer', transform: `translate(${x},${y})`, ...(filtering() && !matches(p) && !focus ? { opacity: .3 } : {}) }, g);
+  el('rect', { x: 0, y: 0, width: CW, height: CH, rx: 5, fill: focus ? 'var(--faint)' : 'var(--surface)', stroke: focus ? 'var(--ink)' : 'var(--line)',
+    'stroke-width': focus ? 2 : 1, 'stroke-dasharray': p.status === 'proposed' ? '5 3' : '' }, grp);
+  el('rect', { x: 0, y: 0, width: 5, height: CH, rx: 2, fill: famColor(p.family) }, grp);
+  const nm = p.name.length > 21 ? p.name.slice(0, 20) + '…' : p.name;
+  txt(grp, 12, 20, nm, { 'font-size': 12.5, 'font-weight': focus ? 600 : 500 });
+  const yrs = `${p.start ?? '?'}–${p.endKnown ? p.end : ''}`;
+  txt(grp, 12, 38, yrs + (note ? ' · ' + note : ''), { 'font-size': 11, 'font-family': 'var(--mono)', style: 'fill:var(--muted)' });
+  if (p.status === 'proposed') txt(grp, CW - 8, 38, 'proposed', { 'font-size': 10, 'text-anchor': 'end', style: 'fill:var(--accent)' });
+  if (id === state.ref) txt(grp, CW - 8, 19, '★', { 'font-size': 15, 'text-anchor': 'end', style: 'fill:var(--accent)' });
+  el('title', {}, grp).textContent = p.name + (p.relation ? ' — ' + p.relation : '');
+  const go = () => focusOn(id);
+  grp.addEventListener('click', go);
+  grp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+  return grp;
+}
+const line = (g, d, dash) => el('path', { d, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.4, 'stroke-dasharray': dash ? '4 3' : '' }, g);
+function marriageYear(a, b) {
+  const e = (byId[a]?.events || []).find(e => e.type === 'marriage' && e.with === b) || (byId[b]?.events || []).find(e => e.type === 'marriage' && e.with === a);
+  return e ? e.year : null;
+}
+function drawFamily() {
+  fam.replaceChildren();
+  const p = byId[state.sel]; if (!p) return;
+  $('#famTitle').textContent = 'Family of ' + p.name;
+  const g = el('g', {}, fam);
+  const father = p.parents.find(x => byId[x].sex === 'M') || p.parents[0], mother = p.parents.find(x => x !== father);
+  const parents = [father, mother].filter(Boolean);
+  const sibs = siblingsOf(p);
+  const spouses = p.spouses.slice().sort((a, b) => (marriageYear(p.id, a) ?? 9999) - (marriageYear(p.id, b) ?? 9999));
+  // children grouped by other parent
+  const kidGroups = [];
+  for (const sp of spouses) kidGroups.push({ sp, kids: p.children.filter(c => byId[c].parents.includes(sp)) });
+  const lone = p.children.filter(c => !spouses.some(sp => byId[c].parents.includes(sp)));
+  if (lone.length) kidGroups.unshift({ sp: null, kids: lone });
+  kidGroups.forEach(gp => gp.kids.sort((a, b) => (byId[a].start ?? 9999) - (byId[b].start ?? 9999)));
+
+  // row 2: siblings, focus, spouses
+  const row2 = [...sibs.map(s => ({ id: s.id, kind: 'sib', full: s.full })), { id: p.id, kind: 'focus' }, ...spouses.map(id => ({ id, kind: 'sp' }))];
+  const x2 = {}; row2.forEach((r, i) => x2[r.id + r.kind] = i * (CW + GX) + (r.kind === 'sp' ? GX : 0));
+  const focusX = x2[p.id + 'focus'];
+  const rows = { gp: 0, par: CH + GY, me: 2 * (CH + GY), kids: 3 * (CH + GY) };
+  const hasUp = parents.length > 0, gpOf = par => byId[par].parents.slice(0, 2);
+  const anyGp = parents.some(par => gpOf(par).length);
+  if (!anyGp) { rows.par = 0; rows.me = CH + GY; rows.kids = 2 * (CH + GY); }
+  if (!hasUp) { rows.me = 0; rows.kids = CH + GY; }
+
+  // parents centred over the sibling group (siblings + focus)
+  const sibSpan = [Math.min(...row2.filter(r => r.kind !== 'sp').map(r => x2[r.id + r.kind])), focusX + CW];
+  const sibMid = (sibSpan[0] + sibSpan[1]) / 2;
+  const parX = {};
+  if (parents.length === 2) { parX[parents[0]] = sibMid - CW - GX * 1.5; parX[parents[1]] = sibMid + GX * 1.5; }
+  else if (parents.length === 1) parX[parents[0]] = sibMid - CW / 2;
+  // grandparents centred over each parent
+  const gpX = {};
+  for (const par of parents) {
+    const gps = gpOf(par), mid = parX[par] + CW / 2;
+    if (gps.length === 2) { gpX[gps[0]] = mid - CW - GX / 2 - (parents.indexOf(par) === 0 ? GX * 2 : -GX * 2); gpX[gps[1]] = gpX[gps[0]] + CW + GX; }
+    else if (gps.length === 1) gpX[gps[0]] = mid - CW / 2;
+  }
+  // children row: groups side by side, each centred under its couple
+  const kidX = {}; let cursor = null;
+  const groupsPlaced = kidGroups.map(gp => {
+    const coupleMid = gp.sp ? (focusX + CW / 2 + x2[gp.sp + 'sp'] + CW / 2) / 2 : focusX + CW / 2;
+    const w = gp.kids.length * CW + (gp.kids.length - 1) * GX;
+    let start = coupleMid - w / 2;
+    if (cursor != null && start < cursor + GX * 2) start = cursor + GX * 2;
+    gp.kids.forEach((c, i) => kidX[c] = start + i * (CW + GX));
+    cursor = start + w;
+    return { ...gp, coupleMid };
+  });
+  // normalise x so everything starts at margin 16
+  const allX = [...Object.values(x2), ...Object.values(parX), ...Object.values(gpX), ...Object.values(kidX)];
+  const minX = Math.min(...allX), maxX = Math.max(...allX) + CW, shift = 16 - minX;
+  const width = Math.max(maxX - minX + 32, 600), height = (kidGroups.length ? rows.kids : rows.me) + CH + 24;
+  fam.setAttribute('width', width); fam.setAttribute('height', height); fam.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  g.setAttribute('transform', `translate(${shift},12)`);
+  const L = el('g', {}, g), C = el('g', {}, g);
+
+  // grandparents → parents
+  for (const par of parents) {
+    const gps = gpOf(par); if (!gps.length) continue;
+    gps.forEach(gp => card(C, gp, gpX[gp], rows.gp));
+    const mid = gps.length === 2 ? (gpX[gps[0]] + CW + gpX[gps[1]]) / 2 : gpX[gps[0]] + CW / 2;
+    if (gps.length === 2) line(L, `M${gpX[gps[0]] + CW} ${rows.gp + CH / 2} H${gpX[gps[1]]}`);
+    line(L, `M${mid} ${rows.gp + (gps.length === 2 ? CH / 2 : CH)} V${rows.par - GY / 2} H${parX[par] + CW / 2} V${rows.par}`);
+  }
+  // parents → siblings + focus
+  if (parents.length) {
+    parents.forEach(par => card(C, par, parX[par], rows.par));
+    const mid = parents.length === 2 ? (parX[parents[0]] + CW + parX[parents[1]]) / 2 : parX[parents[0]] + CW / 2;
+    if (parents.length === 2) { line(L, `M${parX[parents[0]] + CW} ${rows.par + CH / 2} H${parX[parents[1]]}`); el('rect', { x: mid - 4, y: rows.par + CH / 2 - 4, width: 8, height: 8, transform: `rotate(45 ${mid} ${rows.par + CH / 2})`, fill: 'var(--muted)' }, L); }
+    const busY = rows.me - GY / 2, kidsTop = row2.filter(r => r.kind !== 'sp').map(r => x2[r.id + r.kind] + CW / 2);
+    line(L, `M${mid} ${rows.par + (parents.length === 2 ? CH / 2 : CH)} V${busY}`);
+    line(L, `M${Math.min(...kidsTop, mid)} ${busY} H${Math.max(...kidsTop, mid)}`);
+    for (const r of row2.filter(r => r.kind !== 'sp')) line(L, `M${x2[r.id + r.kind] + CW / 2} ${busY} V${rows.me}`, r.kind === 'sib' && !r.full);
+  }
+  // row 2 cards
+  for (const r of row2) card(C, r.id, x2[r.id + r.kind], rows.me, r.kind === 'focus', r.kind === 'sib' && !r.full ? 'half' : '');
+  // marriages
+  spouses.forEach((sp, i) => {
+    const xs = x2[sp + 'sp'], y = rows.me + CH / 2 + (i - (spouses.length - 1) / 2) * 6;
+    line(L, `M${focusX + CW} ${y} H${xs}`);
+    const my = marriageYear(p.id, sp), mx = (focusX + CW + xs) / 2;
+    if (spouses.length === 1 || i === 0) { el('rect', { x: focusX + CW + 3, y: y - 4, width: 8, height: 8, transform: `rotate(45 ${focusX + CW + 7} ${y})`, fill: 'var(--muted)' }, L); }
+    if (my) txt(L, xs - 4, rows.me - 6, 'm. ' + my, { 'font-size': 10.5, 'text-anchor': 'end', 'font-family': 'var(--mono)', style: 'fill:var(--muted)' });
+  });
+  // children
+  for (const gp of groupsPlaced) {
+    if (!gp.kids.length) continue;
+    const fromY = rows.me + (gp.sp ? CH / 2 : CH), busY = rows.kids - GY / 2;
+    const fromX = gp.sp ? (focusX + CW + x2[gp.sp + 'sp']) / 2 : focusX + CW / 2;
+    const xs = gp.kids.map(c => kidX[c] + CW / 2);
+    line(L, `M${fromX} ${fromY} V${busY}`);
+    line(L, `M${Math.min(...xs, fromX)} ${busY} H${Math.max(...xs, fromX)}`);
+    for (const c of gp.kids) {
+      line(L, `M${kidX[c] + CW / 2} ${busY} V${rows.kids}`);
+      const n = byId[c].children.length;
+      card(C, c, kidX[c], rows.kids, false, n ? `${n} ${n === 1 ? 'child' : 'children'}` : '');
+    }
+  }
+}
+function centreFocus() {
+  const box = fam.parentElement, c = fam.querySelectorAll('.card');
+  const f = [...c].find(g => g.querySelector('rect[stroke-width="2"]'));
+  if (!f) return;
+  const r = f.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.scrollLeft += (r.left + r.width / 2) - (b.left + b.width / 2);
+}
+function focusOn(id) { if (id !== state.sel) famHistory.push(state.sel); select(id); }
+
+// ---------- kinship (path-based, so pedigree collapse shows up as several relationships) ----------
+const ancCache = new Map(), relCache = new Map();
+function ancestry(id) {               // Map ancestor -> list of paths [id, parent, …, ancestor]; includes id itself
+  if (ancCache.has(id)) return ancCache.get(id);
+  const out = new Map([[id, [[id]]]]);
+  const walk = path => { for (const par of byId[path[path.length - 1]].parents) {
+    if (!byId[par] || path.includes(par)) continue;
+    const np = [...path, par]; (out.get(par) || out.set(par, []).get(par)).push(np); walk(np); } };
+  walk([id]); ancCache.set(id, out); return out;
+}
+const ORD = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+const sx = (p, m, f, n) => p.sex === 'M' ? m : p.sex === 'F' ? f : n;
+const greats = (n, b) => n <= 1 ? b : n === 2 ? 'great-' + b : ORD(n - 1) + ' great-' + b;   // n = steps beyond the base term
+function kinLabel(da, db, half, p) {   // da: steps from reference up to the meeting ancestor; db: from p
+  const H = half ? 'half-' : '';
+  if (da === 0) return db === 1 ? sx(p, 'son', 'daughter', 'child') : greats(db - 1, sx(p, 'grandson', 'granddaughter', 'grandchild'));
+  if (db === 0) return da === 1 ? sx(p, 'father', 'mother', 'parent') : greats(da - 1, sx(p, 'grandfather', 'grandmother', 'grandparent'));
+  if (da === 1 && db === 1) return H + sx(p, 'brother', 'sister', 'sibling');
+  if (da === 1) return H + greats(db - 1, sx(p, 'nephew', 'niece', 'nephew/niece'));
+  if (db === 1) return H + greats(da - 1, sx(p, 'uncle', 'aunt', 'uncle/aunt'));
+  const deg = Math.min(da, db) - 1, rem = Math.abs(da - db);
+  return H + ORD(deg) + ' cousin' + (rem ? ' ' + (rem === 1 ? 'once' : rem === 2 ? 'twice' : rem + ' times') + ' removed' : '');
+}
+// blood relationships of id to ref: one entry per distinct line of descent (two lines = pedigree collapse)
+function bloodRels(ref, id) {
+  const ck = ref + '>' + id; if (relCache.has(ck)) return relCache.get(ck);
+  const out = [];
+  if (ref !== id && byId[ref] && byId[id]) {
+    const A = ancestry(ref), B = ancestry(id), groups = new Map();
+    for (const [c, pa] of A) {
+      const pb = B.get(c); if (!pb) continue;
+      for (const a of pa) for (const b of pb) {
+        const sa = new Set(a.slice(0, -1)); if (b.slice(0, -1).some(x => sa.has(x))) continue;   // lines must only meet at c
+        const viaA = a.length > 1 ? a[a.length - 2] : '', viaB = b.length > 1 ? b[b.length - 2] : '';
+        const key = [a.length - 1, b.length - 1, viaA, viaB, a.slice(1, -1).join(), b.slice(1, -1).join()].join('|');
+        let g = groups.get(key); if (!g) groups.set(key, g = { da: a.length - 1, db: b.length - 1, viaA, viaB, through: [], paths: [] });
+        g.through.push(c); g.paths.push(a, b);
+      }
+    }
+    const p = byId[id];
+    for (const g of groups.values()) {
+      const full = g.through.length > 1, known = g.viaA && g.viaB && byId[g.viaA].parents.length === 2 && byId[g.viaB].parents.length === 2;
+      g.label = kinLabel(g.da, g.db, !full && known && g.da > 0 && g.db > 0, p);
+      g.via = g.db === 0 ? (g.viaA ? 'via ' + byId[g.viaA].name : '') : g.da === 0 ? (g.viaB ? 'via ' + byId[g.viaB].name : '')
+        : 'through ' + g.through.map(c => byId[c].name).join(' & ');
+      out.push(g);
+    }
+    out.sort((a, b) => (a.da + a.db) - (b.da + b.db));
+  }
+  relCache.set(ck, out); return out;
+}
+const isBlood = (ref, id) => ref === id || bloodRels(ref, id).length > 0;
+function relationTo(ref, id) {   // { blood: [...], other: string|null }
+  const p = byId[id], R = byId[ref];
+  const blood = bloodRels(ref, id);
+  if (blood.length || !R || ref === id) return { blood, other: null };
+  if (R.spouses.includes(id)) return { blood, other: sx(p, 'husband', 'wife', 'spouse') };
+  for (const s of p.spouses) { const r = bloodRels(ref, s); if (r.length) return { blood, other: `${sx(p, 'husband', 'wife', 'spouse')} of ${byId[s].name} (${r[0].label})` }; }
+  for (const s of R.spouses) { const r = bloodRels(s, id); if (r.length) return { blood, other: `${r[0].label} of ${byId[s].name} (spouse)` }; }
+  return { blood, other: 'related by marriage only' };
+}
+
+// ---------- filters ----------
+const REGIONS = [
+  ['pl', 'Lipno & Toruń area (Poland)', /Preu|Poland|Pologne|Polska|Lipno|Thorn/i],
+  ['wu', 'Württemberg & Black Forest', /W(ü|u|ue)r?t|Freudenstadt|Alpirsbach|Dornhan|Lo(ß|ss)burg|Baiersbronn|Ehlenbogen|Friolzheim|Flacht|Gönningen|Tübingen|Karlsruhe/i],
+  ['nd', 'Northern Germany', /Celle|Saxony|Sachsen|Mecklenburg|Brandenburg|Prenzlau|Warsow|Zarrentin|Pommern/i],
+  ['fr', 'France (Alsace)', /France|Haut-Rhin|Alsace/i],
+  ['us', 'United States', /USA|United States|America|New York|Virginia/i],
+  ['de', 'Germany (elsewhere)', /German|Deutschland|Allemagne/i],
+];
+const REGION_NAME = Object.fromEntries([...REGIONS.map(r => [r[0], r[1]]), ['xx', 'Elsewhere'], ['none', 'No place recorded']]);
+const SKIP_TOKEN = /^(Evangelisch|Baden|West Preu|W(ü|u|ue)rtt?emberg|Germany|Deutschland|Allemagne|$)/i;
+const PLACE_ALIAS = { Lossburg: 'Loßburg', Trollenburg: 'Trollenberg' };
+function placeInfo(e) {
+  if (e.place) return { region: 'pl', place: e.place };
+  const t = e.place_text || ''; if (!t.trim()) return null;
+  const r = REGIONS.find(r => r[2].test(t));
+  const tok = t.split(',').map(s => s.replace(/\(.*?\)/g, '').split(/ heute| jetzt/)[0].trim()).find(s => !SKIP_TOKEN.test(s));
+  return { region: r ? r[0] : 'xx', place: tok ? (PLACE_ALIAS[tok] || tok) : null };
+}
+function matchesRel(p) {
+  const f = state.relF, r = state.ref;
+  if (f === 'all' || !byId[r] || p.id === r) return true;
+  const isAnc = ancestry(r).has(p.id), isDesc = ancestry(p.id).has(r);
+  if (f === 'anc') return isAnc; if (f === 'desc') return isDesc; if (f === 'direct') return isAnc || isDesc;
+  if (f === 'blood') return isBlood(r, p.id);
+  return isBlood(r, p.id) || p.spouses.some(s => isBlood(r, s));
+}
+function matchesLoc(p) {
+  const v = state.locF; if (!v) return true;
+  return v.startsWith('r:') ? p.regions.has(v.slice(2)) : p.placeSet.has(v.slice(2));
+}
+const matches = p => (state.prop || p.status !== 'proposed') && matchesRel(p) && matchesLoc(p);
+const filtering = () => state.relF !== 'all' || !!state.locF || !state.prop;
+
+// ---------- whole tree: generation rows, ordered and spaced Sugiyama-style ----------
+const TW = 158, TH = 50, TGX = 14, TGY = 100, BGAP = 30;
+let L = { key: null };
+function layoutTree(ids) {
+  const S = new Set(ids), nb = (id, k) => byId[id][k].filter(x => S.has(x));
+  const gen = {}, comps = [];
+  for (const start of [state.ref, state.sel, ...ids].filter(id => S.has(id))) {
+    if (start in gen) continue;
+    const comp = [start], q = [start]; gen[start] = 0;
+    while (q.length) { const x = q.shift(); for (const [k, d] of [['parents', -1], ['children', 1], ['spouses', 0]]) for (const y of nb(x, k)) if (!(y in gen)) { gen[y] = gen[x] + d; q.push(y); comp.push(y); } }
+    comps.push(comp);
+  }
+  // collapse can make lines of different length meet: push parents up until every parent sits above its children
+  for (let it = 0, ch = true; ch && it < 60; it++) {
+    ch = false;
+    for (const id of ids) {
+      for (const par of nb(id, 'parents')) if (gen[par] >= gen[id]) { gen[par] = gen[id] - 1; ch = true; }
+      for (const s of nb(id, 'spouses')) if (gen[s] !== gen[id]) { const m = Math.min(gen[s], gen[id]); gen[s] = gen[id] = m; ch = true; }
+    }
+  }
+  // line up separate pieces (only when filters hide the links) by birth years
+  const med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
+  const a0 = med(comps[0]?.filter(id => byId[id].start).map(id => byId[id].start - 30 * gen[id]) || []);
+  if (a0 != null) for (const c of comps.slice(1)) {
+    const off = med(c.filter(id => byId[id].start).map(id => Math.round((byId[id].start - a0) / 30 - gen[id])));
+    if (off) c.forEach(id => gen[id] += off);
+  }
+  const g0 = Math.min(...ids.map(id => gen[id]));
+  const layers = [];
+  for (const id of ids) (layers[gen[id] - g0] ||= []).push(id);
+  for (let i = 0; i < layers.length; i++) layers[i] ||= [];
+  // DFS order as a starting point
+  const ord = {}; let n = 0;
+  const dfs = id => { if (id in ord) return; ord[id] = n++; for (const k of ['spouses', 'children', 'parents']) for (const y of nb(id, k)) dfs(y); };
+  [state.ref, ...ids].filter(id => S.has(id)).forEach(dfs);
+  // blocks = couples (spouse chains) within a row
+  const blocks = layers.map((row, li) => {
+    const seen = new Set(), out = [];
+    for (const id of row.slice().sort((a, b) => ord[a] - ord[b])) {
+      if (seen.has(id)) continue;
+      const comp = [], q = [id]; seen.add(id);
+      while (q.length) { const x = q.shift(); comp.push(x); for (const s of nb(x, 'spouses')) if (!seen.has(s) && gen[s] === gen[x]) { seen.add(s); q.push(s); } }
+      const inC = x => nb(x, 'spouses').filter(s => comp.includes(s));
+      let st = comp.find(x => inC(x).length <= 1 && byId[x].sex === 'M') || comp.find(x => inC(x).length <= 1) || comp[0];
+      const chain = [], vis = new Set(); const walk = x => { vis.add(x); chain.push(x); for (const s of inC(x)) if (!vis.has(s)) walk(s); };
+      walk(st);
+      out.push({ ids: chain, li, w: chain.length * TW + (chain.length - 1) * TGX, x: 0 });
+    }
+    return out;
+  });
+  const blockOf = {}; blocks.flat().forEach(b => b.ids.forEach((id, i) => blockOf[id] = [b, i]));
+  const cx = id => { const [b, i] = blockOf[id]; return b.x + i * (TW + TGX) + TW / 2; };
+  const pack = row => { let x = 0; for (const b of row) { b.x = x; x += b.w + BGAP; } const sh = -(x - BGAP) / 2; row.forEach(b => b.x += sh); };
+  blocks.forEach(pack);
+  const bary = (b, dirs) => { const xs = b.ids.flatMap(id => dirs.flatMap(k => nb(id, k))).map(cx); return xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null; };
+  const centre = b => b.x + b.w / 2;
+  // crossing reduction: barycentre sweeps
+  for (let it = 0; it < 8; it++) {
+    const sweep = (row, dirs) => { const k = row.map(b => [b, bary(b, dirs) ?? centre(b)]); k.sort((a, b) => a[1] - b[1]); row.splice(0, row.length, ...k.map(x => x[0])); pack(row); };
+    for (let i = 1; i < blocks.length; i++) sweep(blocks[i], ['parents']);
+    for (let i = blocks.length - 2; i >= 0; i--) sweep(blocks[i], ['children']);
+  }
+  // coordinates: move blocks toward their relatives, keep order and spacing (average of left- and right-pushed solutions)
+  // least-squares placement keeping order and spacing: isotonic regression by pool-adjacent-violators
+  const place = (row, dirs) => {
+    const off = []; let o = 0; for (const b of row) { off.push(o); o += b.w + BGAP; }
+    const st = [];
+    row.forEach((b, i) => {
+      const links = b.ids.reduce((n, id) => n + dirs.reduce((m, k) => m + nb(id, k).length, 0), 0);
+      let cur = { v: (bary(b, dirs) ?? centre(b)) - b.w / 2 - off[i], w: links || 0.2, n: 1 };
+      while (st.length && st[st.length - 1].v > cur.v) { const p = st.pop(); cur = { v: (p.v * p.w + cur.v * cur.w) / (p.w + cur.w), w: p.w + cur.w, n: p.n + cur.n }; }
+      st.push(cur);
+    });
+    let i = 0; for (const s of st) for (let j = 0; j < s.n; j++, i++) row[i].x = s.v + off[i];
+  };
+  for (let it = 0; it < 24; it++) {
+    for (let i = 1; i < blocks.length; i++) place(blocks[i], it < 12 ? ['parents'] : ['parents', 'children']);
+    for (let i = blocks.length - 2; i >= 0; i--) place(blocks[i], it < 12 ? ['children'] : ['parents', 'children']);
+  }
+  const pos = {}; let minX = Infinity, maxX = -Infinity;
+  for (const id of ids) { const [b, i] = blockOf[id]; const x = b.x + i * (TW + TGX); pos[id] = { x, y: b.li * (TH + TGY), li: b.li }; minX = Math.min(minX, x); maxX = Math.max(maxX, x + TW); }
+  for (const id of ids) pos[id].x += 30 - minX;
+  return { S, pos, width: maxX - minX + 60, height: layers.length * (TH + TGY) - TGY + 60, gen };
+}
+
+const tree = $('#tree');
+let TV = { x: 0, y: 0, k: 1 }, tvp = null, needFit = true;
+function applyTV() { if (tvp) tvp.setAttribute('transform', `translate(${TV.x.toFixed(1)},${TV.y.toFixed(1)}) scale(${TV.k.toFixed(4)})`); tree.classList.toggle('far', TV.k < 0.5); tree.classList.toggle('tiny', TV.k < 0.2); }
+function fitTree() {
+  const r = tree.getBoundingClientRect(); if (!r.width || !L.width) return;
+  const k = Math.min(r.width / L.width, r.height / L.height, 1.1);
+  TV = { k, x: (r.width - L.width * k) / 2, y: (r.height - L.height * k) / 2 + 10 * k }; applyTV();
+}
+function centreOn(id, k) {
+  const r = tree.getBoundingClientRect(), p = L.pos?.[id]; if (!p || !r.width) return;
+  TV.k = k ?? Math.max(TV.k, 0.75);
+  TV.x = r.width / 2 - (p.x + TW / 2) * TV.k; TV.y = r.height / 2 - (p.y + 30 + TH / 2) * TV.k; applyTV();
+}
+function zoomTree(f, px, py) {
+  const k = Math.min(2.5, Math.max(0.04, TV.k * f));
+  TV.x = px - (px - TV.x) * k / TV.k; TV.y = py - (py - TV.y) * k / TV.k; TV.k = k; applyTV();
+}
+function drawTree() {
+  const base = people.filter(p => state.prop || p.status !== 'proposed');
+  const ok = new Set(base.filter(matches).map(p => p.id));
+  const ids = (state.hide ? base.filter(p => ok.has(p.id)) : base).map(p => p.id);
+  const key = ids.join();
+  if (L.key !== key) { L = { key, ...layoutTree(ids) }; needFit = true; }
+  $('#famTitle').textContent = `Whole tree · ${ids.length} people`;
+  tree.replaceChildren();
+  tvp = el('g', {}, tree);
+  const g = el('g', { transform: 'translate(0,30)' }, tvp);
+  const { pos, S } = L, lines = el('g', {}, g), hi = el('g', {}, g), cards = el('g', {}, g);
+  const ln = (d, o = {}) => el('path', { d, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.4, ...o }, lines);
+  const dimA = id => !ok.has(id) ? { opacity: .16 } : {};
+  // marriages
+  const done = new Set();
+  for (const id of ids) for (const s of byId[id].spouses) {
+    if (!S.has(s) || done.has(s + id)) continue; done.add(id + s);
+    const [a, b] = pos[id].x < pos[s].x ? [pos[id], pos[s]] : [pos[s], pos[id]], y = a.y + TH / 2, dim = ok.has(id) && ok.has(s) ? {} : { opacity: .16 };
+    if (a.y !== b.y) continue;
+    if (b.x - a.x - TW <= TGX + 1) ln(`M${a.x + TW} ${y} H${b.x}`, dim);
+    else ln(`M${a.x + TW / 2} ${a.y} C${a.x + TW / 2} ${a.y - 34} ${b.x + TW / 2} ${b.y - 34} ${b.x + TW / 2} ${b.y}`, { ...dim, 'stroke-dasharray': '1 3' });
+  }
+  // parent → children
+  const famsByKey = new Map();
+  for (const id of ids) { const ps = byId[id].parents.filter(x => S.has(x)).sort(); if (!ps.length) continue; const k = ps.join('+'); (famsByKey.get(k) || famsByKey.set(k, []).get(k)).push(id); }
+  const gapCount = {};
+  for (const [k, kids] of famsByKey) {
+    const ps = k.split('+'), py = pos[ps[0]].y, couple = ps.length === 2 && pos[ps[0]].y === pos[ps[1]].y;
+    const dx = ps.reduce((s, x) => s + pos[x].x + TW / 2, 0) / ps.length, dy = couple && Math.abs(pos[ps[0]].x - pos[ps[1]].x) <= TW + TGX + 1 ? py + TH / 2 : py + TH;
+    const pd = ps.some(x => ok.has(x));
+    const near = kids.filter(c => pos[c].li === pos[ps[0]].li + 1), far = kids.filter(c => !near.includes(c));
+    if (near.length) {
+      const li = pos[near[0]].li, n = gapCount[li] = (gapCount[li] || 0) + 1;
+      const busY = pos[near[0]].y - TGY / 2 + ((n % 5) - 2) * 7, xs = near.map(c => pos[c].x + TW / 2), dim = pd || near.some(c => ok.has(c)) ? {} : { opacity: .16 };
+      ln(`M${dx} ${dy} V${busY} M${Math.min(dx, ...xs)} ${busY} H${Math.max(dx, ...xs)}`, dim);
+      for (const c of near) ln(`M${pos[c].x + TW / 2} ${busY} V${pos[c].y}`, { ...(ok.has(c) && pd ? {} : { opacity: .16 }), 'stroke-dasharray': byId[c].status === 'proposed' ? '4 3' : '' });
+    }
+    for (const c of far) { const x = pos[c].x + TW / 2, y = pos[c].y; ln(`M${dx} ${dy} C${dx} ${dy + TGY * 1.2} ${x} ${y - TGY * 1.2} ${x} ${y}`, ok.has(c) && pd ? {} : { opacity: .16 }); }
+  }
+  // highlighted line(s) between the selected person and the reference
+  const rels = state.sel !== state.ref && S.has(state.sel) && S.has(state.ref) ? bloodRels(state.ref, state.sel) : [];
+  const edges = new Set();
+  for (const r of rels) for (const path of r.paths) for (let i = 0; i + 1 < path.length; i++) if (S.has(path[i]) && S.has(path[i + 1])) edges.add(path[i] + '>' + path[i + 1]);
+  for (const e of edges) {
+    const [c, par] = e.split('>'), a = pos[par], b = pos[c], x1 = a.x + TW / 2, x2 = b.x + TW / 2;
+    const d = b.li === a.li + 1 ? `M${x1} ${a.y + TH} V${b.y - TGY / 2 + 2} H${x2} V${b.y}` : `M${x1} ${a.y + TH} C${x1} ${a.y + TH + TGY * 1.2} ${x2} ${b.y - TGY * 1.2} ${x2} ${b.y}`;
+    el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 4, 'stroke-linejoin': 'round', opacity: .85 }, hi);
+  }
+  const onLine = new Set([...edges].flatMap(e => e.split('>')));
+  // cards
+  const refAnc = byId[state.ref] ? ancestry(state.ref) : new Map();
+  for (const id of ids) {
+    const p = byId[id], { x, y } = pos[id], sel = id === state.sel, isRef = id === state.ref;
+    const grp = el('g', { class: 'card' + (sel ? ' sel' : ''), tabindex: 0, style: `cursor:pointer;--fc:${famColor(p.family)}`, transform: `translate(${x},${y})`, ...dimA(id) }, cards);
+    el('rect', { class: 'bg', x: 0, y: 0, width: TW, height: TH, rx: 5, fill: sel ? 'var(--faint)' : 'var(--surface)', stroke: sel ? 'var(--ink)' : onLine.has(id) ? 'var(--accent)' : 'var(--line)',
+      'stroke-width': sel ? 3 : onLine.has(id) ? 2 : 1, 'stroke-dasharray': p.status === 'proposed' ? '5 3' : '' }, grp);
+    el('rect', { x: 0, y: 0, width: 5, height: TH, rx: 2, fill: famColor(p.family) }, grp);
+    const near = el('g', { class: 'lbl-near' }, grp), farL = el('g', { class: 'lbl-far' }, grp);
+    txt(near, 12, 20, p.name.length > 21 ? p.name.slice(0, 20) + '…' : p.name, { 'font-size': 12.5, 'font-weight': sel ? 600 : 500 });
+    txt(near, 12, 38, `${p.start ?? '?'}–${p.endKnown ? p.end : ''}`, { 'font-size': 11, 'font-family': 'var(--mono)', style: 'fill:var(--muted)' });
+    const given = p.name.split(' ')[0], sur = p.surname || p.name.split(' ').slice(-1)[0];
+    txt(farL, 12, 23, given.length > 11 ? given.slice(0, 10) + '…' : given, { 'font-size': 21, 'font-weight': 600 });
+    txt(farL, 12, 44, sur.length > 13 ? sur.slice(0, 12) + '…' : sur, { 'font-size': 18, style: 'fill:var(--muted)' });
+    if (isRef) txt(grp, TW - 8, 19, '★', { class: 'star', 'font-size': 16, 'text-anchor': 'end', style: 'fill:var(--accent)' });
+    const nPaths = refAnc.get(id)?.length || 0;
+    if (nPaths > 1 && !isRef) { el('rect', { x: TW - 30, y: -9, width: 34, height: 18, rx: 9, fill: 'var(--accent)' }, grp); txt(grp, TW - 13, 4, '×' + nPaths, { 'font-size': 11.5, 'font-weight': 600, 'text-anchor': 'middle', 'font-family': 'var(--mono)', style: 'fill:var(--accent-ink)' }); }
+    const rel = byId[state.ref] && !isRef ? relationTo(state.ref, id) : null;
+    el('title', {}, grp).textContent = `${p.name} (${p.start ?? '?'}–${p.endKnown ? p.end : ''})` + (isRef ? ' — reference person' : rel ? ' — ' + (rel.blood.length ? rel.blood.map(r => r.label).join(' and ') : rel.other) + ' of ' + byId[state.ref].name : '') + (nPaths > 1 ? `\nAppears ${nPaths} times in ${byId[state.ref].name}'s ancestry (pedigree collapse)` : '');
+    grp.addEventListener('click', () => focusOn(id));
+    grp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); focusOn(id); } });
+  }
+  applyTV();
+  if (needFit) { needFit = false; requestAnimationFrame(fitTree); }
+}
+// tree pan / zoom
+const tPt = ev => { const r = tree.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+tree.addEventListener('wheel', ev => { ev.preventDefault(); const p = tPt(ev); zoomTree(Math.exp(-ev.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+{
+  const ptrs = new Map(); let drag = null, pinch = null, suppress = false;
+  tree.addEventListener('pointerdown', ev => {
+    ptrs.set(ev.pointerId, tPt(ev));
+    if (ptrs.size === 1) suppress = false;
+    if (ptrs.size === 1) drag ={ ...tPt(ev), ox: TV.x, oy: TV.y, moved: false, id: ev.pointerId };
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; drag = null; }
+  });
+  tree.addEventListener('pointermove', ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    const p = tPt(ev); ptrs.set(ev.pointerId, p);
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 0) { zoomTree(d / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch.d = d; } suppress = true; return; }
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) > 4) { drag.moved = true; tree.setPointerCapture(ev.pointerId); tree.classList.add('dragging'); }
+    if (drag.moved) { TV.x = drag.ox + p.x - drag.x; TV.y = drag.oy + p.y - drag.y; applyTV(); }
+  });
+  const end = ev => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; if (drag && drag.id === ev.pointerId) { if (drag.moved) suppress = true; drag = null; tree.classList.remove('dragging'); } };
+  tree.addEventListener('pointerup', end); tree.addEventListener('pointercancel', end);
+  tree.addEventListener('click', ev => { if (suppress) { ev.stopPropagation(); ev.preventDefault(); suppress = false; } }, true);
+}
+$('#tIn').addEventListener('click', () => { const r = tree.getBoundingClientRect(); zoomTree(1.5, r.width / 2, r.height / 2); });
+$('#tOut').addEventListener('click', () => { const r = tree.getBoundingClientRect(); zoomTree(1 / 1.5, r.width / 2, r.height / 2); });
+$('#tFit').addEventListener('click', fitTree);
+
+// ---------- detail ----------
+const TYPE_LABEL = { birth: 'Born', death: 'Died', marriage: 'Married', residence: 'Lived', burial: 'Buried' };
+function drawDetail() {
+  const p = byId[state.sel], d = $('#detail');
+  if (!p) { d.innerHTML = '<span class="lbl">Person</span><p>Select someone on the map, the timeline or the family chart.</p>'; return; }
+  const life = `${p.start ?? '?'}–${p.endKnown ? p.end : ''}`;
+  const rel = (lab, ids) => ids.length ? `<div><span class="lbl">${lab}</span><div class="rel">${ids.map(i => byId[i] ? `<a data-id="${esc(i)}">${esc(byId[i].name)}</a>` : '').join(', ')}</div></div>` : '';
+  const evs = p.events.map(e => `<span class="y">${esc(e.date || e.year || '')}</span><span>${TYPE_LABEL[e.type] || esc(e.type)}${e.proposed ? ' <span class="pill prop">proposed</span>' : ''}</span><span>${esc(e.place ? nameAt(e.place, e.year || state.year) : (e.place_text || '—'))}</span>`).join('');
+  const sibs = siblingsOf(p).map(s => s.id);
+  const STATUS = { yes: ['act read', 'read'], index: ['index match; act not yet read', ''], tree: ['transcribed in your tree', ''] };
+  const CAT = { urodzenia: 'births', zgony: 'deaths', malzenstwa: 'marriages' };
+  const recs = (p.records || []).map((r, i) => {
+    const [st, cls] = STATUS[r.status] || ['', ''];
+    return `<li class="rec">
+      ${r.scan ? `<button class="thumb" type="button" data-rec="${i}" aria-label="View scan of ${esc(r.label)}"><img loading="lazy" src="${esc(r.scan)}" alt=""></button>` : '<span></span>'}
+      <div class="meta"><span class="y">${r.year}</span>${esc(r.label)}
+        <div class="st ${cls}">Lipno ${esc(CAT[r.catalog] || r.catalog || '')} ${esc(r.unit)}, act ${r.act} · ${esc(st)}</div>
+        <div class="links">${r.scan ? `<a href="#" data-rec="${i}">View scan</a>` : ''}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Act on Skanoteka ↗</a>` : ''}${r.index_url ? `<a href="${esc(r.index_url)}" target="_blank" rel="noopener">Index page ↗</a>` : ''}</div></div></li>`;
+  }).join('');
+  d.innerHTML = `
+    <div><span class="lbl" style="color:${famColor(p.family)}">${esc(p.family)} family</span>
+      <h2>${esc(p.name)}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><span class="pill">${esc(life)}</span>${p.status === 'proposed' ? `<span class="pill prop">proposed addition${p.confidence ? ' · ' + esc(p.confidence) : ''}</span>` : '<span class="pill">in tree</span>'}</div></div>
+    <div class="actions">${location.hash === '#family' ? '<button class="ghost" id="toMap" type="button">Show on map</button>' + (state.mode === 'whole' ? '<button class="ghost" id="toClose" type="button">Close family</button>' : '<button class="ghost" id="toWhole" type="button">Find in whole tree</button>') : '<button class="ghost" id="toFam" type="button">Show family</button>'}${p.id !== state.ref ? '<button class="ghost" id="mkRef" type="button">Make reference ★</button>' : ''}</div>
+    ${relHtml(p)}
+    ${p.relation ? `<div><span class="lbl">Proposed as</span><div>${esc(p.relation)}</div></div>` : ''}
+    <div><span class="lbl">Events</span><div class="evs">${evs || '<span>No dated events</span>'}</div></div>
+    ${recs ? `<div><span class="lbl">Records (${p.records.length})</span><ul class="recs">${recs}</ul></div>` : ''}
+    ${rel('Parents', p.parents)}${rel('Spouses', p.spouses)}${rel('Siblings', sibs)}${rel('Children', p.children)}
+    ${p.evidence ? `<div><span class="lbl">Evidence</span><div class="ev-note">${esc(p.evidence)}</div></div>` : ''}
+    ${p.note ? `<div><span class="lbl">Note</span><div class="ev-note">${esc(p.note)}</div></div>` : ''}`;
+  d.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', () => focusOn(a.dataset.id)));
+  d.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', ev => { ev.preventDefault(); openViewer(p, p.records[+b.dataset.rec], b); }));
+  $('#toMap')?.addEventListener('click', () => { location.hash = '#map'; });
+  $('#toFam')?.addEventListener('click', () => { location.hash = '#family'; });
+  $('#toClose')?.addEventListener('click', () => setMode('close'));
+  $('#toWhole')?.addEventListener('click', () => { setMode('whole'); requestAnimationFrame(() => centreOn(state.sel)); });
+  $('#mkRef')?.addEventListener('click', () => setRef(p.id));
+}
+function relHtml(p) {
+  const R = byId[state.ref];
+  if (!R) return '';
+  if (p.id === R.id) return '<div><span class="lbl">Relationship</span><div>★ Reference person — relationships and the relation filter are measured from here</div></div>';
+  const { blood, other } = relationTo(R.id, p.id);
+  const merged = new Map();
+  for (const r of blood) { const k = r.label + '|' + r.via; const m = merged.get(k); m ? m.n++ : merged.set(k, { ...r, n: 1 }); }
+  const rows = [...merged.values()].map(r => `<div>${esc(r.label)}${r.n > 1 ? ` <span class="xb">×${r.n}</span>` : ''} <span class="via">${esc(r.via)}</span></div>`).join('');
+  const nAnc = ancestry(R.id).get(p.id)?.length || 0;
+  const note = blood.length > 1 ? `<div class="ev-note">Related by ${blood.length} separate lines${nAnc > 1 ? ` — appears ${nAnc} times in ${esc(R.name)}'s ancestry` : ''} (pedigree collapse: these lines share ancestors).</div>` : '';
+  return `<div><span class="lbl">Relationship to ${esc(R.name)} ★</span><div class="rels">${rows || `<div>${esc(other || 'no traced relationship')}</div>`}</div>${note}</div>`;
+}
+
+// ---------- scan viewer ----------
+let lastFocus = null;
+function openViewer(p, r, from) {
+  lastFocus = from;
+  $('#vtitle').textContent = `${r.year} · ${r.label}`;
+  $('#vsub').textContent = `${p.name} · Lipno Evangelical parish, ${r.unit}, act ${r.act}${r.index_entry ? ' · index entry: ' + r.index_entry : ''}`;
+  $('#vlinks').innerHTML = (r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Open on Skanoteka ↗</a>` : '') + (r.index_url ? ` <a href="${esc(r.index_url)}" target="_blank" rel="noopener">Index page ↗</a>` : '');
+  const img = $('#vimg'); img.classList.remove('zoom'); img.src = r.scan; img.alt = `Scan of ${r.label}`;
+  $('#vzoom').textContent = 'Zoom';
+  $('#viewer').hidden = false; $('#vclose').focus();
+}
+function closeViewer() { $('#viewer').hidden = true; $('#vimg').removeAttribute('src'); lastFocus?.focus?.(); }
+function toggleZoom() { const z = $('#vimg').classList.toggle('zoom'); $('#vzoom').textContent = z ? 'Fit' : 'Zoom'; }
+$('#vclose').addEventListener('click', closeViewer);
+$('#vzoom').addEventListener('click', toggleZoom);
+$('#vimg').addEventListener('click', toggleZoom);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#viewer').hidden) closeViewer(); });
+
+// ---------- controls ----------
+function select(id) {
+  state.sel = id; const p = byId[id];
+  if (p && p.start && !aliveAt(p, state.year) && location.hash !== '#family') setYear(Math.min(Math.max(p.start, 1700), 1960), false);
+  render();
+}
+function setYear(y, doRender = true) { state.year = y; $('#year').value = y; $('#yearOut').textContent = y; if (doRender) render(); }
+function render() {
+  if (location.hash === '#family') {
+    if (state.mode === 'whole') drawTree(); else { drawFamily(); requestAnimationFrame(centreFocus); }
+    const base = people.filter(p => state.prop || p.status !== 'proposed'), n = base.filter(matches).length;
+    $('#fCount').textContent = filtering() ? `${n} of ${people.length} match` : `${people.length} people`;
+  }
+  else { drawEraAndPlaces(); drawPeople(); drawTimeline(); }
+  drawDetail();
+}
+const PERSON_LABEL = p => `${p.name} (${p.start ?? '?'})`;
+function setMode(m) {
+  state.mode = m; savePrefs();
+  $('#mClose').setAttribute('aria-pressed', m === 'close'); $('#mWhole').setAttribute('aria-pressed', m === 'whole');
+  $('#closeBox').hidden = m !== 'close'; $('#wholeBox').hidden = m !== 'whole';
+  $('#hideOthers').closest('label').hidden = m !== 'whole'; $('#famMain').classList.toggle('wide', m === 'whole');
+  render();
+}
+function setRef(id) {
+  if (!byId[id]) return;
+  state.ref = id; $('#refIn').value = PERSON_LABEL(byId[id]); savePrefs(); render();
+}
+const findPerson = v => people.find(p => PERSON_LABEL(p) === v) || people.find(p => p.name.toLowerCase() === v.trim().toLowerCase());
+function route() {
+  const famView = location.hash === '#family';
+  $('#viewMap').hidden = famView; $('#viewFam').hidden = !famView;
+  $('#tabMap').setAttribute('aria-current', famView ? 'false' : 'page'); $('#tabFam').setAttribute('aria-current', famView ? 'page' : 'false');
+  (famView ? $('#famMain') : $('#mapMain')).appendChild($('#detail'));
+  render();
+}
+
+function init(data, fst, wtr) {
+  people = data.people; places = data.places; forest = fst; water = wtr;
+  byId = Object.fromEntries(people.map(p => [p.id, p]));
+  for (const p of people) {
+    const ys = p.events.map(e => e.year).filter(Boolean);
+    const b = p.events.find(e => e.type === 'birth'), d = p.events.find(e => e.type === 'death' || e.type === 'burial');
+    p.start = b ? b.year : (ys.length ? Math.min(...ys) - 20 : null);
+    p.end = d ? d.year : (ys.length ? Math.max(Math.max(...ys), Math.min((p.start || 0) + 60, 1960)) : null);
+    p.endKnown = !!d;
+    p.regional = p.events.some(e => e.place);
+  }
+  const cnt = {}; for (const p of people) if (p.near) cnt[p.family] = (cnt[p.family] || 0) + 1;
+  for (const p of people) if (!FAM_COLORS[p.family] && (cnt[p.family] || 0) < 3) p.family = 'Other';
+  famList = [...new Set(people.map(p => p.family))];
+  const order = ['Krüger', 'Lemke', 'Schwanke', 'Harbart', 'Krause'];
+  famList.sort((a, b) => (a === 'Other') - (b === 'Other') || (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  famList.forEach(f => state.fams.add(f));
+  const chips = $('#chips');
+  for (const f of famList) {
+    const n = people.filter(p => p.family === f && p.near).length; if (!n) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = `<span class="sw" style="background:${famColor(f)}"></span>${esc(f)} <span style="color:var(--muted)">${n}</span>`;
+    b.addEventListener('click', () => { state.fams.has(f) ? state.fams.delete(f) : state.fams.add(f); b.setAttribute('aria-pressed', state.fams.has(f)); render(); });
+    chips.appendChild(b);
+  }
+  $('#names').innerHTML = people.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(PERSON_LABEL(p))}"></option>`).join('');
+  // places and regions per person, for the place filter
+  const rc = {}, pc = {}, pReg = {};
+  for (const p of people) {
+    p.regions = new Set(); p.placeSet = new Set();
+    for (const e of p.events) { const i = placeInfo(e); if (!i) continue; p.regions.add(i.region); if (i.place) { p.placeSet.add(i.place); pReg[i.place] ||= i.region; } }
+    if (!p.regions.size) p.regions.add('none');
+    p.regions.forEach(r => rc[r] = (rc[r] || 0) + 1);
+    p.placeSet.forEach(pl => pc[pl] = (pc[pl] || 0) + 1);
+  }
+  const opt = (v, label, n) => `<option value="${esc(v)}">${esc(label)} (${n})</option>`;
+  const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  $('#locF').innerHTML = '<option value="">Anywhere</option>'
+    + `<optgroup label="Regions">${Object.keys(REGION_NAME).filter(r => rc[r]).map(r => opt('r:' + r, REGION_NAME[r], rc[r])).join('')}</optgroup>`
+    + Object.keys(REGION_NAME).map(r => { const ps = sorted(pc).filter(([k]) => pReg[k] === r); return ps.length ? `<optgroup label="${esc(REGION_NAME[r])}">${ps.map(([k, n]) => opt('p:' + k, k, n)).join('')}</optgroup>` : ''; }).join('');
+  // saved tree preferences; the default reference is Reinhold Krueger
+  const pr = loadPrefs(), home = people.find(p => p.name === 'Reinhold Krueger');
+  state.ref = byId[pr.ref] ? pr.ref : (home ? home.id : state.sel);
+  state.relF = ['all', 'direct', 'anc', 'desc', 'blood', 'bloodsp'].includes(pr.relF) ? pr.relF : 'all';
+  state.locF = [...$('#locF').options].some(o => o.value === pr.locF) ? pr.locF : '';
+  state.hide = !!pr.hide; state.mode = pr.mode === 'whole' ? 'whole' : 'close';
+  $('#relF').value = state.relF; $('#locF').value = state.locF; $('#hideOthers').checked = state.hide; $('#refIn').value = PERSON_LABEL(byId[state.ref]);
+  setView(VIEWS.all); drawBase();
+  $('#mClose').setAttribute('aria-pressed', state.mode === 'close'); $('#mWhole').setAttribute('aria-pressed', state.mode === 'whole');
+  $('#closeBox').hidden = state.mode !== 'close'; $('#wholeBox').hidden = state.mode !== 'whole'; $('#hideOthers').closest('label').hidden = state.mode !== 'whole'; $('#famMain').classList.toggle('wide', state.mode === 'whole');
+  route();
+}
+$('#mClose').addEventListener('click', () => setMode('close'));
+$('#mWhole').addEventListener('click', () => setMode('whole'));
+$('#refIn').addEventListener('change', e => { const p = findPerson(e.target.value); if (p) setRef(p.id); else e.target.value = byId[state.ref] ? PERSON_LABEL(byId[state.ref]) : ''; });
+$('#refSel').addEventListener('click', () => setRef(state.sel));
+$('#relF').addEventListener('change', e => { state.relF = e.target.value; savePrefs(); render(); });
+$('#locF').addEventListener('change', e => { state.locF = e.target.value; savePrefs(); render(); });
+$('#hideOthers').addEventListener('change', e => { state.hide = e.target.checked; savePrefs(); render(); });
+$('#treeProp').addEventListener('change', e => { state.prop = e.target.checked; $('#showProp').checked = state.prop; render(); });
+$('#year').addEventListener('input', e => setYear(+e.target.value));
+$('#showProp').addEventListener('change', e => { state.prop = e.target.checked; $('#treeProp').checked = state.prop; render(); });
+$('#showOld').addEventListener('change', e => { state.old = e.target.checked; render(); });
+function redrawMap() { drawBase(); drawEraAndPlaces(); drawPeople(); }
+function markPreset(v) { $('#zAll').setAttribute('aria-pressed', v === 'all'); $('#zLip').setAttribute('aria-pressed', v === 'lipno'); }
+function zoom(v) { setView(VIEWS[v]); markPreset(v); redrawMap(); }
+function zoomAt(factor, x, y) {
+  const before = unproj(x, y); setView({ ...V, span: V.span * factor }); const after = unproj(x, y);
+  setView({ ...V, lat: V.lat + before.lat - after.lat, lon: V.lon + before.lon - after.lon }); markPreset(null);
+}
+const svgPt = (cx, cy) => { const pt = map.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(map.getScreenCTM().inverse()); };
+let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redrawMap(); }); };
+map.addEventListener('wheel', ev => { ev.preventDefault(); const p = svgPt(ev.clientX, ev.clientY); zoomAt(Math.exp(ev.deltaY * 0.0015), p.x, p.y); schedule(); }, { passive: false });
+$('#zIn').addEventListener('click', () => { zoomAt(1 / 1.6, W / 2, H / 2); redrawMap(); });
+$('#zOut').addEventListener('click', () => { zoomAt(1.6, W / 2, H / 2); redrawMap(); });
+const ptrs = new Map(); let drag = null, pinch = null;
+map.addEventListener('pointerdown', ev => {
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size === 1) drag = { x: ev.clientX, y: ev.clientY, moved: false, id: ev.pointerId, start: svgPt(ev.clientX, ev.clientY) };
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; drag = null; }
+});
+map.addEventListener('pointermove', ev => {
+  if (!ptrs.has(ev.pointerId)) return;
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mid = svgPt((a.x + b.x) / 2, (a.y + b.y) / 2);
+    if (d > 0) { zoomAt(pinch.d / d, mid.x, mid.y); pinch.d = d; schedule(); }
+    return;
+  }
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 4) { drag.moved = true; map.setPointerCapture(ev.pointerId); map.classList.add('dragging'); }
+  if (drag.moved) { const p = svgPt(ev.clientX, ev.clientY); gRoot.setAttribute('transform', `translate(${p.x - drag.start.x},${p.y - drag.start.y})`); }
+});
+const endPtr = ev => {
+  ptrs.delete(ev.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (drag && drag.id === ev.pointerId) {
+    if (drag.moved) {
+      const p = svgPt(ev.clientX, ev.clientY), dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      setView({ ...V, lon: V.lon - dx / (k * s), lat: V.lat + dy / s }); markPreset(null); map.classList.remove('dragging'); redrawMap();
+    }
+    drag = null;
+  }
+};
+map.addEventListener('pointerup', endPtr); map.addEventListener('pointercancel', endPtr);
+$('#zAll').addEventListener('click', () => zoom('all'));
+$('#zLip').addEventListener('click', () => zoom('lipno'));
+$('#search').addEventListener('change', e => {
+  const p = findPerson(e.target.value);
+  if (p) { focusOn(p.id); e.target.value = ''; if (state.mode === 'whole') centreOn(p.id); }
+});
+$('#back').addEventListener('click', () => { const id = famHistory.pop(); if (id) select(id); });
+let timer = null;
+$('#play').addEventListener('click', () => {
+  if (timer) { clearInterval(timer); timer = null; $('#play').textContent = 'Play'; return; }
+  if (state.year >= 1960) setYear(1780);
+  $('#play').textContent = 'Pause';
+  timer = setInterval(() => { if (state.year >= 1960) { clearInterval(timer); timer = null; $('#play').textContent = 'Play'; return; } setYear(state.year + 1); }, 140);
+});
+window.addEventListener('hashchange', route);
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (location.hash !== '#family') drawTimeline(); }, 150); });
+
+Promise.all(['data.json', 'forest.json', 'water.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })))
+  .then(([d, f, w]) => init(d, f, w))
+  .catch(err => { map.replaceChildren(); txt(map, 380, 280, 'The map data could not be loaded (' + err.message + ').', { 'text-anchor': 'middle' }); });
+})();
+</script>

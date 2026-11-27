@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Write a copy of the tree with the research proposals merged in.
+
+Input:  kruger24Nov.ged (unchanged), research/proposed_additions.csv, research/person_records.csv
+Output: kruger24Nov_with_additions.ged
+
+- New people and families get xrefs @IKR###@ / @FKR###@ and a NOTE saying they are research proposals, with confidence.
+- Every new fact cites the existing source @S0129@ (Lipno Evangelical Church book register) with the act and a
+  Skanoteka link; QUAY 3 = act read, 1 = index entry only.
+- Changed facts on existing people keep the old value in a NOTE.
+Run from tree/:  python3 tools/make_gedcom.py
+"""
+
+import csv
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "kruger24Nov.ged")
+OUT = os.path.join(ROOT, "kruger24Nov_with_additions.ged")
+SOURCE = "@S0129@"
+KARL, EVA, F_KARL_EVA, F_EVA_GERMANN = "@I332678024368@", "@I332678024242@", "@F0137@", "@F0138@"
+RESEARCH = "Research proposal (Lipno parish index and acts, Nov 2026)"
+
+PLACES = {
+    "Ryszewek": "Ryszewek, Lipno, Second Polish Republic",
+    "Lipno": "Lipno, Congress Poland, Russia",
+    "Rumunki Lipno": "Rumunki, Lipno, Congress Poland, Russia",
+    "Lipno parish": "Lipno, Congress Poland, Russia",
+    "Rumunki Karnkowo": "Karnkowo, Lipno, Congress Poland, Russia",
+    "Złotoria, Prussia": "Złotoria, Thorn, West Prussia, Prussia",
+    "Złotoria? (Prussia)": "Złotoria, Thorn, West Prussia, Prussia",
+}
+MON = {m: m.upper()[:3] for m in "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()}
+
+
+def gdate(s):
+    """Free-text date from the CSV -> GEDCOM date, plus any qualifier text."""
+    s = (s or "").strip()
+    if not s:
+        return "", ""
+    note = ""
+    m = re.search(r"\((.*?)\)", s)
+    if m:
+        note = m.group(1)
+        s = (s[:m.start()] + s[m.end():]).strip()
+    s = re.sub(r"\s*/\s*", "/", s)
+    # dual (Julian/Gregorian) dates: keep the Gregorian, which is the second
+    m = re.match(r"^(\d{1,2})\s*([A-Za-z]{3})?/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$", s)
+    if m:
+        return f"{int(m.group(3))} {MON[m.group(4)[:3].title()]} {m.group(5)}", note
+    pre = ""
+    for word, tag in (("abt", "ABT"), ("about", "ABT"), ("before", "BEF"), ("after", "AFT")):
+        if s.lower().startswith(word + " "):
+            pre, s = tag + " ", s[len(word) + 1:]
+    m = re.match(r"^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$", s)
+    if m:
+        return pre + f"{int(m.group(1))} {MON[m.group(2)[:3].title()]} {m.group(3)}", note
+    m = re.match(r"^([A-Za-z]{3})[a-z]*\s+(\d{4})$", s)
+    if m:
+        return pre + f"{MON[m.group(1)[:3].title()]} {m.group(2)}", note
+    m = re.match(r"^(\d{4})$", s)
+    if m:
+        return pre + m.group(1), note
+    return "", (note + "; " if note else "") + s
+
+
+def wrap(level, tag, text):
+    """GEDCOM line with CONT for newlines and CONC for long lines."""
+    out, first = [], True
+    for para in text.split("\n"):
+        chunks = [para[i:i + 200] for i in range(0, len(para), 200)] or [""]
+        for j, c in enumerate(chunks):
+            if first:
+                out.append(f"{level} {tag} {c}".rstrip())
+                first = False
+            else:
+                out.append(f"{level + 1} {'CONC' if j else 'CONT'} {c}".rstrip())
+    return out
+
+
+def citation(level, rec):
+    lines = [f"{level} SOUR {SOURCE}", f"{level + 1} PAGE {rec['year']} {CAT.get(rec['kt'], 'records')}, act {rec['act']}"]
+    lines.append(f"{level + 1} QUAY {'3' if rec['read'] == 'yes' else '1' if rec['read'] == 'index' else '2'}")
+    note = rec["label"] + (f". Skanoteka: {rec['url']}" if rec.get("url") else "")
+    lines += wrap(level + 1, "NOTE", note)
+    return lines
+
+
+CAT = {"1": "births", "2": "marriages", "3": "deaths"}
+
+# ---- inputs ---------------------------------------------------------------------------------------
+proposals = list(csv.DictReader(open(os.path.join(ROOT, "research", "proposed_additions.csv"), encoding="utf-8")))
+records = list(csv.DictReader(open(os.path.join(ROOT, "research", "person_records.csv"), encoding="utf-8")))
+
+# Skanoteka links for each record (same resolution as the atlas builder)
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.join(os.path.dirname(ROOT), "skanoteka", "data", "id1196", "_cache")
+
+
+def act_url(unit, kt, act):
+    for name in (f"id1196-sy{unit}-kt{kt}.html", f"id1196-sy{unit}.html"):
+        p = os.path.join(CACHE, name)
+        if not os.path.exists(p):
+            continue
+        for f in dict.fromkeys(re.findall(r"[?&](?:amp;)?plik=([^\s>&\"']+)", open(p, encoding="utf-8").read())):
+            m = re.match(r"^(\d+)(?:-(\d+))?\.jpg$", f)
+            if m and int(m.group(1)) <= int(act) <= int(m.group(2) or m.group(1)):
+                return f"https://skanoteka.genealodzy.pl/index.php?op=pg&id=1196&sy={unit}&kt={kt}&plik={f}"
+    return None
+
+
+for r in records:
+    r["url"] = act_url(r["unit"], r["kt"], r["act"])
+
+
+def recs_for(name, by):
+    first = name.split()[0]
+    out = []
+    for r in records:
+        if r["person"] == name or (r["person"].split()[0] == first and r["person"].endswith(name.split()[-1])):
+            if not by or not r["birth_year"] or abs(int(r["birth_year"]) - int(by)) <= 0:
+                out.append(r)
+    return out
+
+
+# ---- new people ---------------------------------------------------------------------------------
+new_indi, new_fam = [], []
+ids = {}
+n = 0
+for p in proposals:
+    if p["action"] != "add":
+        continue
+    n += 1
+    xid = f"@IKR{n:03d}@"
+    ids[(p["person"], p["relationship"])] = xid
+    p["_id"] = xid
+    p["_by"] = (re.search(r"\d{4}", p["birth"]) or [None])[0] if p["birth"] else None
+
+
+def find(name, rel_contains):
+    for (nm, rel), x in ids.items():
+        if nm == name and rel_contains in rel:
+            return x
+    raise KeyError(name)
+
+
+MIK, ANS = find("Michael Krüger", "father"), find("Anna Schwanke", "mother")
+DAW, EWI, APO = find("Dawid Krüger", "brother"), find("Ewa Winter", "wife"), find("Anna Pohl", "wife")
+KGE, AOT = find("Krystyan Germann", "husband"), find("Anna Ott (Otto)", "wife")
+
+fams = {  # new families: id -> (husband, wife, marriage lines)
+    "@FKR001@": (MIK, ANS, []),
+    "@FKR002@": (DAW, EWI, []),
+    "@FKR003@": (DAW, APO, []),
+    "@FKR004@": (KARL, AOT, ["1 MARR", "2 DATE ABT 1853", "2 NOTE Karl was a widower of Anna née Ott(o) at his marriage of Feb 1858 (Lipno 1858 marriages, act 21); this marriage is not in the Lipno index 1846-1858."]),
+}
+children = {"@FKR001@": [KARL, DAW], "@FKR002@": [], "@FKR003@": [], F_KARL_EVA: []}
+famc, fams_of = {}, {}
+for p in proposals:
+    if p["action"] != "add":
+        continue
+    rel = p["relationship"]
+    if rel.startswith(("son of Karl", "daughter of Karl")):
+        children[F_KARL_EVA].append(p["_id"]); famc[p["_id"]] = F_KARL_EVA
+    elif "Dawid & Anna Pohl" in rel:
+        children["@FKR003@"].append(p["_id"]); famc[p["_id"]] = "@FKR003@"
+    elif "Dawid & Ewa Winter" in rel:
+        children["@FKR002@"].append(p["_id"]); famc[p["_id"]] = "@FKR002@"
+famc[DAW] = "@FKR001@"
+for fid, (h, w, _) in fams.items():
+    for x in (h, w):
+        fams_of.setdefault(x, []).append(fid)
+fams_of.setdefault(KGE, []).append(F_EVA_GERMANN)
+
+for p in proposals:
+    if p["action"] != "add":
+        continue
+    xid, name = p["_id"], p["person"]
+    alt = ""
+    clean = name
+    m = re.search(r"\s*\((?:or )?([^)]*)\)", clean)
+    if m:
+        alt, clean = m.group(1), (clean[:m.start()] + clean[m.end():]).strip()
+    given, sur = (clean.rsplit(" ", 1) + [""])[:2]
+    if "/" in given:  # alternative readings of a given name: keep the first, note the rest
+        first, *others = given.split("/")
+        alt = ", ".join(filter(None, [alt] + [first.rsplit(" ", 1)[0] + " " + o if " " in first else o for o in others]))
+        given = first
+    lines = [f"0 {xid} INDI", f"1 NAME {given} /{sur}/", f"2 GIVN {given}", f"2 SURN {sur}", f"1 SEX {p['sex']}"]
+    my = recs_for(name, p["_by"])
+    birth_recs = [r for r in my if r["role"] == "child"]
+    death_recs = [r for r in my if r["role"] == "deceased"]
+    d, q = gdate(p["birth"])
+    if d or p["birth_place"]:
+        lines.append("1 BIRT")
+        if d:
+            lines.append(f"2 DATE {d}")
+        if p["birth_place"]:
+            lines.append(f"2 PLAC {PLACES.get(p['birth_place'], p['birth_place'])}")
+        if q:
+            lines += wrap(2, "NOTE", q)
+        for r in birth_recs:
+            lines += citation(2, r)
+    d, q = gdate(p["death"])
+    if d or death_recs:
+        lines.append("1 DEAT")
+        if d:
+            lines.append(f"2 DATE {d}")
+        if p["death_place"] and not p["death_place"].startswith("Lipno parish"):
+            lines.append(f"2 PLAC {PLACES.get(p['death_place'], p['death_place'])}")
+        if q:
+            lines += wrap(2, "NOTE", q)
+        for r in death_recs:
+            lines += citation(2, r)
+    for r in my:
+        if r not in birth_recs and r not in death_recs:
+            lines += citation(1, r)
+    if xid in famc:
+        lines += [f"1 FAMC {famc[xid]}", "2 PEDI birth"]
+    for f in fams_of.get(xid, []):
+        lines.append(f"1 FAMS {f}")
+    note = f"{RESEARCH}. {p['relationship'][:1].upper() + p['relationship'][1:]}. Confidence: {p['confidence']}. Evidence: {p['evidence']}"
+    if alt:
+        note += f". Name also read or written as: {alt}"
+    if p["notes"]:
+        note += f". {p['notes']}"
+    lines += wrap(1, "NOTE", note)
+    new_indi.append(lines)
+
+for fid, (h, w, marr) in fams.items():
+    lines = [f"0 {fid} FAM", f"1 HUSB {h}", f"1 WIFE {w}"] + marr
+    lines += [f"1 CHIL {c}" for c in children.get(fid, [])]
+    lines += wrap(1, "NOTE", f"{RESEARCH}.")
+    new_fam.append(lines)
+
+# ---- edits to existing records ------------------------------------------------------------------
+text = open(SRC, encoding="utf-8").read().split("\n")
+
+
+def record_span(xref):
+    start = next(i for i, l in enumerate(text) if l.startswith(f"0 {xref} "))
+    end = next(i for i in range(start + 1, len(text)) if text[i].startswith("0 "))
+    return start, end
+
+
+def insert_before_chan(xref, new_lines):
+    s, e = record_span(xref)
+    pos = next((i for i in range(s, e) if text[i] == "1 CHAN"), e)
+    text[pos:pos] = new_lines
+
+
+def replace_in_event(xref, event, old, new_lines):
+    s, e = record_span(xref)
+    ev = next(i for i in range(s, e) if text[i] == f"1 {event}")
+    j = next(i for i in range(ev + 1, e) if text[i] == old)
+    text[j:j + 1] = new_lines
+
+
+def rec(person, unit, act):
+    return next(r for r in records if r["person"] == person and r["unit"] == unit and r["act"] == str(act))
+
+
+# Karl: birth about 1830, probably at Złotoria; parents; first family
+replace_in_event(KARL, "BIRT", "2 DATE 1832", ["2 DATE ABT 1830", "2 PLAC Złotoria, Thorn, West Prussia, Prussia"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1832, no place. Ages in nine later records point to 1829-1831 "
+                        "(only the 1858 marriage gives 25). Birthplace written 'Złotolesie' in 1858 (no such place); "
+                        "probably Złotoria, where his probable brother Dawid was born. Confidence: medium."))
+insert_before_chan(KARL, ["1 FAMC @FKR001@", "2 PEDI birth", "1 FAMS @FKR004@"]
+                   + citation(1, rec("Karl Krüger", "1881", 92)))
+# Eva: died 29 Jan 1880
+replace_in_event(EVA, "DEAT", "2 DATE 1894", ["2 DATE 29 JAN 1880", "2 PLAC Ryszewek, Lipno, Second Polish Republic"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1894. Died the day her daughter Emilia was born, 'in her 45th "
+                        "year' (Lipno 1880 births, act 41). Confidence: high.")
+                 + citation(2, rec("Eva Lemke", "1880", 41)) + citation(2, rec("Eva Lemke", "1880", 45)))
+# Eva's first marriage: add Krystyan Germann as husband
+s, _ = record_span(F_EVA_GERMANN)
+text[s + 1:s + 1] = [f"1 HUSB {KGE}"]
+insert_before_chan(F_EVA_GERMANN, citation(1, rec("Krystyan Germann", "1851", 74)))
+# Eva's parents: the 1851 act confirms them
+insert_before_chan("@F0141@", citation(1, dict(rec("Eva Lemke", "1851", 74),
+                   label="Confirms Eva's parents: the late farmer Jan Lemke and Ewa née Rychert")))
+# Karl & Eva: the nine further children
+insert_before_chan(F_KARL_EVA, [f"1 CHIL {c}" for c in children[F_KARL_EVA]])
+# list all of Karl & Eva's children in birth order (Karl Ferdinand, b. 1862, sits between Matylda and Augusta)
+s0, e0 = record_span(F_KARL_EVA)
+chil = [i for i in range(s0, e0) if text[i].startswith("1 CHIL ")]
+by_birth = {"@I332386029191@": 1862.4}
+for p in proposals:
+    if p.get("_id") in children[F_KARL_EVA]:
+        by_birth[p["_id"]] = int(re.search(r"\d{4}", p["birth"]).group(0)) + (0.5 if p["person"].startswith("Emilia") else 0)
+ordered = sorted((text[i] for i in chil), key=lambda l: by_birth.get(l.split()[2], 9999))
+for i, l in zip(chil, ordered):
+    text[i] = l
+# Karl Ferdinand: flag the birth date for checking (do not change it)
+insert_before_chan("@I332386029191@", wrap(1, "NOTE", f"{RESEARCH}: the birth act (Lipno 1862 births, act 140, written "
+                   "21 May 1862) was read as born 19 May 1862; the tree has 29 May. Check whether the act gives "
+                   "two calendar dates (e.g. 17/29 May)."))
+
+# ---- write --------------------------------------------------------------------------------------
+trlr = text.index("0 TRLR")
+block = [l for r in new_indi + new_fam for l in r]
+text[trlr:trlr] = block
+# header note
+h = text.index("1 GEDC")
+text[h:h] = wrap(1, "NOTE", "Copy of kruger24Nov.ged with research proposals from the Lipno parish records merged in "
+                 "(new records @IKR###@ / @FKR###@; changed facts keep the old value in a NOTE).")
+open(OUT, "w", encoding="utf-8").write("\n".join(text))
+print(f"wrote {OUT}: {len(new_indi)} new people, {len(new_fam)} new families")
