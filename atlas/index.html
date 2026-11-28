@@ -1034,6 +1034,10 @@ function init(data, fst, wtr) {
     + Object.keys(REGION_NAME).map(r => { const ps = sorted(pc).filter(([k]) => pReg[k] === r); return ps.length ? `<optgroup label="${esc(REGION_NAME[r])}">${ps.map(([k, n]) => opt('p:' + k, k, n)).join('')}</optgroup>` : ''; }).join('');
   // saved tree preferences; the default reference is Reinhold Krueger
   const pr = loadPrefs(), home = people.find(p => p.name === 'Reinhold Krueger');
+  if (home) {   // the site opens on Reinhold, in a year when he was alive
+    state.sel = home.id;
+    if (home.start && !aliveAt(home, state.year)) setYear(Math.min(Math.max(home.start, 1700), 1960), false);
+  }
   state.ref = byId[pr.ref] ? pr.ref : (home ? home.id : state.sel);
   state.relF = ['all', 'direct', 'anc', 'desc', 'blood', 'bloodsp'].includes(pr.relF) ? pr.relF : 'all';
   state.locF = [...$('#locF').options].some(o => o.value === pr.locF) ? pr.locF : '';
