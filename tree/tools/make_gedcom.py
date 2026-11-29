@@ -152,14 +152,19 @@ def find(name, rel_contains):
 MIK, ANS = find("Michael Krüger", "father"), find("Anna Schwanke", "mother")
 DAW, EWI, APO = find("Dawid Krüger", "brother"), find("Ewa Winter", "wife"), find("Anna Pohl", "wife")
 KGE, AOT = find("Krystyan Germann", "husband"), find("Anna Ott (Otto)", "wife")
+MDY, RMA, LWR = find("Marcin Dykau", "father"), find("Rozalia Mankej", "mother"), find("Louiza Wrzuk (or Wruk)", "wife")
+JOH, LOU, MKR, CDI = "@I332700876897@", "@I332700897227@", "@I332691054528@", "@I332700858104@"
+F_JOH_LOU, F_MKR_CDI, F_JOH_PARENTS, F_LOU_PARENTS = "@F0107@", "@F0026@", "@F0141@", "@F0071@"
 
 fams = {  # new families: id -> (husband, wife, marriage lines)
     "@FKR001@": (MIK, ANS, []),
     "@FKR002@": (DAW, EWI, []),
     "@FKR003@": (DAW, APO, []),
     "@FKR004@": (KARL, AOT, ["1 MARR", "2 DATE ABT 1853", "2 NOTE Karl was a widower of Anna née Ott(o) at his marriage of Feb 1858 (Lipno 1858 marriages, act 21); this marriage is not in the Lipno index 1846-1858."]),
+    "@FKR005@": (MDY, RMA, []),
+    "@FKR006@": (MKR, LWR, ["1 MARR", "2 DATE BEF NOV 1849", "2 NOTE Michael was a widower of Louiza at his marriage of Nov 1849 (Lipno 1849 marriages, act 69); this marriage is probably in the Lipno registers of the early to mid 1840s."]),
 }
-children = {"@FKR001@": [KARL, DAW], "@FKR002@": [], "@FKR003@": [], F_KARL_EVA: []}
+children = {"@FKR001@": [KARL, DAW], "@FKR002@": [], "@FKR003@": [], "@FKR005@": [CDI], F_KARL_EVA: []}
 famc, fams_of = {}, {}
 for p in proposals:
     if p["action"] != "add":
@@ -174,7 +179,8 @@ for p in proposals:
 famc[DAW] = "@FKR001@"
 for fid, (h, w, _) in fams.items():
     for x in (h, w):
-        fams_of.setdefault(x, []).append(fid)
+        if x.startswith("@IKR"):  # existing people (Karl, Michael Krause) get their FAMS lines added below
+            fams_of.setdefault(x, []).append(fid)
 fams_of.setdefault(KGE, []).append(F_EVA_GERMANN)
 
 for p in proposals:
@@ -300,6 +306,49 @@ for i, l in zip(chil, ordered):
 insert_before_chan("@I332386029191@", wrap(1, "NOTE", f"{RESEARCH}: the birth act (Lipno 1862 births, act 140, written "
                    "21 May 1862) was read as born 19 May 1862; the tree has 29 May. Check whether the act gives "
                    "two calendar dates (e.g. 17/29 May)."))
+
+# ---- Lemke / Krause acts read in Nov 2026 (1841 marriage act 56, 1849 marriage act 69, 1890 death act 137) ----
+# Johann Lemke: died 12 Sep 1890 at Tomaszewo
+insert_before_chan(JOH, ["1 DEAT", "2 DATE 12 SEP 1890", "2 PLAC Tomaszewo, Lipno, Second Polish Republic"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Died 31 Aug / 12 Sep 1890 at Tomaszewo, aged 65, a farmer, son of the "
+                          "late Johann and Eva née Rychert[?], leaving the widow Ludowika née Bluemke[?]. Reported by "
+                          "Gottlieb Lembke, 43 (very likely a son, b. abt 1847; not yet confirmed), and Karl Krause, 28, "
+                          "both farmers of Tomaszewo. Confidence: high.")
+                   + citation(2, rec("Johann Lemke", "1890", 137)))
+# Johann & Louise's marriage: act 56 (the index says 58)
+insert_before_chan(F_JOH_LOU, citation(1, rec("Johann Lemke", "1841", 56))
+                   + wrap(1, "NOTE", f"{RESEARCH}: the marriage is act 56 of 1841; the parish index lists it as act 58, "
+                          "which is another couple (Jerzy Goertz). Louiza (1841) and Ludowika (1890) are the same wife."))
+insert_before_chan(F_JOH_PARENTS, citation(1, dict(rec("Johann Lemke", "1841", 56),
+                   label="Confirms Johann's parents: Jan Lemke and Ewa née Rychert of Ryszewko")))
+insert_before_chan(F_LOU_PARENTS, citation(1, dict(rec("Louise Blümke", "1841", 56),
+                   label="Confirms Louise's parents: Jan Bluemke and Zuzanna née Holc (or Holz), of Białe Błoto")))
+# Louise: born in Rybitwy; widow in 1890
+replace_in_event(LOU, "BIRT", "2 PLAC Biale Blota 52 49 N 18 58 E, Lipno,, Bydgoszcz, Kujawsko-Pomorskie, Poland",
+                 ["2 PLAC Rybitwy, Lipno, Congress Poland, Russia"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: Białe Błota (52 49 N 18 58 E), where she lived with her parents in "
+                        "1841. The marriage act says she was born in Rybitwy, aged 18 in Nov 1841. Confidence: high.")
+                 + citation(2, rec("Louise Blümke", "1841", 56)))
+insert_before_chan(LOU, citation(1, rec("Louise Blümke", "1890", 137)))
+# Michael Krause: born about 1823; second marriage to Caroline Dickau 18 Nov 1849; first wife Louiza
+replace_in_event(MKR, "BIRT", "2 DATE 1813", ["2 DATE ABT 1823"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1813. Aged 26 at his marriage of Nov 1849 (Lipno 1849 marriages, "
+                        "act 69). The birthplace Tomaszewo is not confirmed by that act. Confidence: medium."))
+insert_before_chan(MKR, ["1 FAMS @FKR006@"]
+                   + wrap(1, "NOTE", f"{RESEARCH}: in 1849 a cottager (komornik) at Rumunki Jasień."))
+insert_before_chan(F_MKR_CDI, ["1 MARR", "2 DATE 18 NOV 1849", "2 PLAC Lipno, Congress Poland, Russia"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Michał Krauze, widower, and Karolina Dykau, both of Rumunki Jasień. "
+                          "The parish index lists this marriage as act 68, which is another couple (Marcin Meling).")
+                   + citation(2, rec("Michael Krause", "1849", 69)))
+# Caroline Dickau: born about 1820 at Rumunki Fabijanki; parents Marcin Dykau and Rozalia Mankej
+replace_in_event(CDI, "BIRT", "2 DATE 1825", ["2 DATE ABT 1820"])
+replace_in_event(CDI, "BIRT", "2 PLAC Tomaszewo, Lipno, Second Polish Republic",
+                 ["2 PLAC Rumunki Fabijanki, Lipno, Congress Poland, Russia"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1825, Tomaszewo. Aged 29 and born at Rumunki Fabijanki per her "
+                        "marriage act (Lipno 1849 marriages, act 69), where her name is written Karolina Dykau. "
+                        "Confidence: high.")
+                 + citation(2, rec("Caroline Dickau", "1849", 69)))
+insert_before_chan(CDI, ["1 FAMC @FKR005@", "2 PEDI birth"])
 
 # ---- write --------------------------------------------------------------------------------------
 trlr = text.index("0 TRLR")

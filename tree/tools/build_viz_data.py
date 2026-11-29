@@ -95,6 +95,41 @@ people[EVA]["events"] = [e for e in people[EVA]["events"] if e["type"] != "death
     {"type": "death", "year": 1880, "date": "29 Jan 1880", "place": "Ryszewek", "place_text": "Ryszewek (1880 birth act 41; death act 45)", "proposed": True}]
 people[EVA]["note"] = "Tree has death 1894; the 1880 records show she died 29 Jan 1880."
 
+# Lemke / Krause acts read in Nov 2026: Lipno 1841 marriage act 56, 1849 marriage act 69, 1890 death act 137
+JOH, LOU, MKR, CDI = "@I332700876897@", "@I332700897227@", "@I332691054528@", "@I332700858104@"
+
+
+def set_birth(pid, year, date, place, place_text):
+    old = next((e for e in people[pid]["events"] if e["type"] == "birth"), None)
+    people[pid]["events"] = [e for e in people[pid]["events"] if e["type"] != "birth"] + [
+        {"type": "birth", "year": year, "date": date, "place": place if place in places else (old or {}).get("place"),
+         "place_text": place_text or (old or {}).get("place_text"), "proposed": True}]
+
+
+people[JOH]["events"].append({"type": "death", "year": 1890, "date": "12 Sep 1890", "place": "Tomaszewo",
+                              "place_text": "Tomaszewo (1890 death act 137)", "proposed": True})
+people[JOH]["note"] = ("Died 12 Sep 1890 at Tomaszewo, aged 65 (1890 death act 137). Married Louiza Bluemke 23 Nov 1841 "
+                       "(act 56; the index says 58). Gottlieb Lembke (b. abt 1847), who reported the death, is very likely a son.")
+set_birth(LOU, 1823, "abt 1823", "Rybitwy (Stare Rybitwy)", "Rybitwy (1841 marriage act 56)")
+people[LOU]["events"].append({"type": "residence", "year": 1890, "date": "Sep 1890", "place": "Tomaszewo",
+                              "place_text": "Tomaszewo, widow (1890 death act 137)", "proposed": True})
+people[LOU]["note"] = ("Born in Rybitwy (tree: Białe Błota, where she lived with her parents in 1841). Louiza (1841) and "
+                       "Ludowika (1890) are both forms of Louise; she was alive as Johann's widow in Sep 1890.")
+set_birth(MKR, 1823, "abt 1823", None, None)
+set_birth(CDI, 1820, "abt 1820", "Fabianki", "Rumunki Fabijanki (1849 marriage act 69)")
+for a, b in ((MKR, CDI), (CDI, MKR)):
+    people[a]["events"] += [
+        {"type": "marriage", "year": 1849, "date": "18 Nov 1849", "place": "Lipno", "place_text": "Lipno (1849 marriage act 69)",
+         "with": b, "proposed": True},
+        {"type": "residence", "year": 1849, "date": "1849", "place": "Jasień", "place_text": "Rumunki Jasień (1849 marriage act 69)",
+         "proposed": True}]
+people[MKR]["note"] = ("Born about 1823 (aged 26 in Nov 1849; tree: 1813). A cottager at Rumunki Jasień and a widower of "
+                       "Louiza when he married Karolina Dykau (1849 marriage act 69; the index says 68).")
+people[CDI]["note"] = ("Karolina Dykau, born about 1820 at Rumunki Fabijanki (tree: 1825, Tomaszewo), daughter of the late "
+                       "Marcin Dykau and Rozalia née Mankej (1849 marriage act 69).")
+for pid in (JOH, LOU, MKR, CDI):
+    regional.add(pid)
+
 NAME_TO_ID = {"Karl Krüger": KARL, "Eva Lemke": EVA, "Karl Ferdinand Krüger": KF}
 FAMILY_OF = {"karl & eva": ([KARL, EVA]), "dawid & anna pohl": None, "dawid & ewa winter": None}
 
@@ -153,6 +188,8 @@ def link_spouses(a, b):
 link_spouses(MIK, ANS); link_parents(KARL, MIK, ANS); link_parents(DAW, MIK, ANS)
 link_spouses(DAW, EWI); link_spouses(DAW, APO); link_spouses(JLE, ERY)  # confirmations only; already in the tree
 link_spouses(EVA, KGE); link_spouses(KARL, AOT)
+MDY, RMA, LWR = find("Marcin Dykau", "father"), find("Rozalia Mankej", "mother"), find("Louiza Wrzuk (or Wruk)", "wife")
+link_spouses(MDY, RMA); link_parents(CDI, MDY, RMA); link_spouses(MKR, LWR)
 for k, pid in new_ids.items():
     n, rel = k.split("|")
     if rel.startswith("son of Karl") or rel.startswith("daughter of Karl"):
