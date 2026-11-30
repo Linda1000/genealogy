@@ -20,7 +20,7 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
 - **Productionizing the atlas (2026-11-27)**: GitHub Pages site that loads data from the **private** Redivis dataset
   `ianmathews91.genealogy:9xa0` (owner account is ianmathews91, not imathews). Plan, decisions and the later
   "edit from the app / scan inbox" ideas: `tree/PRODUCTION_PLAN.md`. Phase 1 done: people, events, relationships,
-  records, places, lipno_index and 44 full scans uploaded to `:next` and verified; **not released**. Phase 2 built:
+  records, places, lipno_index and 44 full scans uploaded and verified; **released as v1.0 on 2026-11-29** (later uploads go to a new `next`). Phase 2 built:
   `atlas/index.html` loads from Redivis behind a sign-in panel (`atlas/src/source.js`). Phase 3: the whole folder is the
   repo Linda1000/genealogy; `.github/workflows/pages.yml` publishes `atlas/` (index.html, src, basemap, CNAME) to
   https://family.lindakrueger.org/. Owner still has to set Pages source = GitHub Actions + the custom domain, and the
@@ -28,7 +28,7 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
 - **All local data is on Redivis too (Phase 2b step 1, 2026-11-27)**: index scans, act scans, manifest, Skanoteka
   file listing, per-catalog transcriptions, research tables, gazetteer, Geneteka sample, GEDCOM, notes and an
   `archive` of working files, in `:next`, every file verified by MD5. Local copies still exist (deleting them is the
-  user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Step 3 done: tools work on `.data/` (pull/push, see Commands). The dataset's documentation comes from `docs/redivis/` (`npm run docs:push`); keep its status.md current. Left: release (user deferred it) and deleting the old local copies (user's call, after release + backup).
+  user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Step 3 done: tools work on `.data/` (pull/push, see Commands). The dataset's documentation comes from `docs/redivis/` (`npm run docs:push`); keep its status.md current. Left: sharing the dataset with family, and deleting the old local copies (user's call, after a backup).
 
 ## Key research findings (details and evidence in the findings file)
 
@@ -80,7 +80,9 @@ scripts: Node ≥ 22, run in `atlas/` (`npm --prefix atlas run …` from the roo
   anything not in `.data`; refuses to shrink a table unless `--allow-shrink`; files already on Redivis are never
   replaced) + `sync-redivis.mjs` (atlas tables from `tree/viz/data.json`). Checks: `npm run sources:check`,
   `data:check`; afterwards `sources:verify` (row counts, MD5 of every local file) and `data:verify [next|current]`.
-  Never releases; release only with the user's OK.
+  Never releases; release only with the user's OK. The scripts sign in as krueger_linda, which can edit but **not
+  release** (403): the owner ianmathews91 releases on the Redivis site. Check a release with
+  `data:verify -- current` and `sources:verify -- --version current`.
 - Download index scans: `skanoteka/tools/download_indexes.py --out .data/skanoteka/data` (resumable; robots.txt asks
   60 s between page requests — the default), then `data:push`
 - Fetch individual act scans: `skanoteka/tools/fetch_act.py <year> <kt> --list` / `<year> <kt> <file.jpg>` (into
@@ -96,7 +98,7 @@ scripts: Node ≥ 22, run in `atlas/` (`npm --prefix atlas run …` from the roo
 - Site locally: `npm run dev` → http://localhost:8766/ (preview config `atlas`; `?source=local` reads `.data`). Test
   signed-in Redivis loading in the user's Chrome (Claude in Chrome): passkey sign-in doesn't work in the built-in
   browser pane, and the pane blocks popups Claude opens.
-- Redivis sign-in for scripts: first run opens the browser (cached in `~/.redivis`, account ianmathews91). The dataset
+- Redivis sign-in for scripts: first run opens the browser (cached in `~/.redivis`; currently krueger_linda). The dataset
   is private, so a wrong account shows up as "Not found"; the scripts print which account they use.
 - Publish the site: commit and push to `main`; `.github/workflows/pages.yml` deploys `atlas/` (~30 s).
 - Dataset documentation on Redivis: edit `docs/redivis/*` (abstract, methodology, usage, contents, status), then

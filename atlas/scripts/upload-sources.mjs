@@ -20,6 +20,8 @@ import { DATA, DATASET, GENEALOGY, parseCsv } from './lib.mjs';
 const args = process.argv.slice(2);
 const mode = args.includes('--verify') ? 'verify' : args.includes('--dry-run') ? 'check' : 'upload';
 const allowShrink = args.includes('--allow-shrink');
+// --verify --version current checks the release instead of next (uploads always go to next)
+const version = mode === 'verify' && args.includes('--version') ? args[args.indexOf('--version') + 1] : 'next';
 const BUILD = resolve(GENEALOGY, 'atlas/build/sources');
 
 const csvCell = (v) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -75,7 +77,7 @@ for (const t of CSV_TABLES) {
 const fileSets = FILE_TABLES.map((t) => ({ ...t, list: localFiles(t) }));
 const md5 = (p) => createHash('md5').update(readFileSync(p)).digest('base64');
 
-console.log(`Data: ${DATA}\nDataset: ${DATASET}:next  (${mode})`);
+console.log(`Data: ${DATA}\nDataset: ${DATASET}:${version}  (${mode})`);
 for (const u of uploads) console.log(`  ${u.table.padEnd(36)} ${String(u.rows).padStart(7)} rows${u.catalogs ? ` (from ${u.catalogs} catalog files)` : ''}`);
 for (const t of fileSets) console.log(`  ${t.table.padEnd(36)} ${String(t.list.length).padStart(7)} local files`);
 if (skipped.length) console.log(`  not in the local copy, skipped: ${skipped.join('; ')}`);
@@ -86,7 +88,7 @@ const redivis = (await import('redivis')).default;
 await redivis.authorize();
 const me = await redivis.currentUser().catch(() => null);
 console.log(`Signed in to Redivis as ${me?.name ?? 'unknown'}`);
-const dataset = mode === 'verify' ? redivis.dataset(`${DATASET}:next`) : await redivis.dataset(DATASET).createNextVersion({ ifNotExists: true });
+const dataset = mode === 'verify' ? redivis.dataset(`${DATASET}:${version}`) : await redivis.dataset(DATASET).createNextVersion({ ifNotExists: true });
 const remoteRows = async (table) => ((await table.exists()) ? Number((await table.get()).properties?.numRows) : null);
 const remoteFiles = async (table) => ((await table.exists()) ? new Map((await table.listFiles()).map((f) => [f.path, f])) : new Map());
 const problems = [];
@@ -157,4 +159,4 @@ if (problems.length) {
 	console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
 	process.exit(1);
 }
-console.log(mode === 'verify' ? `\nThe local copy matches ${DATASET}:next.` : `\nUploaded to ${DATASET}:next. Not released.`);
+console.log(mode === 'verify' ? `\nThe local copy matches ${DATASET}:${version}.` : `\nUploaded to ${DATASET}:next. Not released.`);

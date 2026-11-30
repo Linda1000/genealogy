@@ -13,7 +13,9 @@
   by MD5, every table by row count, and the tools reproduce their outputs exactly from the data pulled back from here.
 - **Nov 29**: added three act scans for the Lemke and Krause lines (1841 marriage act 56, 1849 marriage act 69, 1890
   death act 137) with their records and proposals (`notes`: lemke_krause_findings.md). The parish index gives the
-  wrong act number for both marriages (58 and 68).
+  wrong act number for both marriages (58 and 68). The `gedcom` table was rebuilt so that
+  `kruger24Nov_with_additions.ged` includes them. **Released as v1.0**, checked against the local data (every
+  table by row count, every file by MD5).
 
 ## Key findings (details in `notes`: karl_kruger_findings.md, lemke_krause_findings.md)
 
@@ -31,10 +33,9 @@
 
 ## Next steps
 
-1. **Release** this version (v1.0), so the atlas shows the data to everyone the dataset is shared with, and **share**
-   it with the family members who should see it.
-2. **Delete the local copies** on the research computer once the release is checked (a backup first is sensible).
-   The code repository no longer reads them.
+1. **Share** the dataset with the family members who should see the data in the atlas.
+2. **Delete the local copies** on the research computer (a backup first is sensible). The code repository no longer
+   reads them.
 3. **Records to find for Karl**: his baptism near Złotoria (Prussian side; probably the Evangelical parish covering
    Lubicz/Grębocin, or Toruń), and his first marriage to Anna Ott(o), not in the Lipno index or in Geneteka; either
    should name his parents.
@@ -42,11 +43,9 @@
    them and add the accepted ones in Gramps (or use `kruger24Nov_with_additions.ged`).
 5. **Records to find for the Lemke and Krause lines**: Gottlieb Lembke's birth (about 1847; probably Johann and
    Louise's son), and Michael Krause's first marriage to Louiza (about 1840–1848).
-6. **Replace `kruger24Nov_with_additions.ged`** in `gedcom`: the copy here predates the Nov 29 additions (file tables
-   only add files, so the newer one was not uploaded).
-7. **Transcribe 1892–1923**: 96 catalogs left (listed in `archive`: `skanoteka/transcriptions/remaining_catalogs.txt`),
+6. **Transcribe 1892–1923**: 96 catalogs left (listed in `archive`: `skanoteka/transcriptions/remaining_catalogs.txt`),
    if needed. Pull the scans for a unit, transcribe, push.
-8. **Transcription clean-up**: re-check the act-number gap/duplicate pairs (1–2%) and the open items (1853 births row
+7. **Transcription clean-up**: re-check the act-number gap/duplicate pairs (1–2%) and the open items (1853 births row
    285; 1873 deaths, 16 gaps against 7 duplicates; 1877 births act 877; 1889 deaths second reading in `archive`).
 
 ## Ideas for later
