@@ -130,6 +130,60 @@ people[CDI]["note"] = ("Karolina Dykau, born about 1820 at Rumunki Fabijanki (tr
 for pid in (JOH, LOU, MKR, CDI):
     regional.add(pid)
 
+# Rychert / Lemke acts read in Dec 2026: Lipno 1818 marriage act 13, 1839 death act 17, 1848 death act 88
+JLS, ERY_T, SAM, ELE = "@I332700853391@", "@I332690835706@", "@I0031@", "@I0032@"
+for a, b in ((JLS, ERY_T), (ERY_T, JLS)):
+    people[a]["events"] = [e for e in people[a]["events"] if not (e["type"] == "marriage" and e.get("with") == b)] + [
+        {"type": "marriage", "year": 1818, "date": "3 Nov 1818", "place": "Lipno", "place_text": "Lipno (1818 marriage act 13)",
+         "with": b, "proposed": True}]
+set_birth(JLS, 1800, "abt 1800", None, None)
+people[JLS]["note"] = ("Married Ewa Rychter (Rychert) on 3 Nov 1818 (Lipno 1818 marriage act 13; tree: abt 1820), a bachelor aged "
+                       "18 [?] (tree birth 1795), son of the farmer Jan Lemka of Rumunki Ryszewek and Anna née Lenge [?].")
+people[ERY_T]["events"].append({"type": "residence", "year": 1818, "date": "1818", "place": "Witkowo",
+                                "place_text": "Rumunki Witkowskie, with her parents (1818 marriage act 13)", "proposed": True})
+people[ERY_T]["note"] = ("Aged 19 [?] at her marriage of 3 Nov 1818; her birth certificate came from the Bobrowniki [?] church "
+                         "books (tree birthplace Tomaszewo not confirmed). Daughter of Samuel Rychert and Eleonora née Klejer.")
+set_birth(SAM, 1771, "abt 1771", None, None)
+people[SAM]["events"] = [e for e in people[SAM]["events"] if e["type"] != "residence"] + [
+    {"type": "residence", "year": 1818, "date": "1818", "place": "Witkowo", "place_text": "Rumunki Witkowskie (1818 marriage act 13)",
+     "proposed": True},
+    {"type": "death", "year": 1839, "date": "17 Feb 1839", "place": "Witkowo", "place_text": "Budy Witkowo (1839 death act 17)",
+     "proposed": True}]
+people[SAM]["note"] = ("Died 17 Feb 1839 at Budy Witkowo (Rumunki Witkowskie), aged 68, a farmer, leaving his widow Eleonora "
+                       "née Klejer (Lipno 1839 death act 17).")
+set_birth(ELE, 1776, "abt 1776", None, None)
+people[ELE]["events"].append({"type": "death", "year": 1848, "date": "22 Feb 1848", "place": "Ryszewek",
+                              "place_text": "Ryszewek (1848 death act 88)", "proposed": True})
+people[ELE]["note"] = ("Maiden name Klejer (Kleyer) in both death acts; the tree's 'Kleym' is a reading of the 1818 act. Died at "
+                       "Ryszewek on 22 Feb 1848, aged 72, a cottager and widow of Samuel Rychert; reported by her grandson Jan "
+                       "Lemke, 27 (Lipno 1848 death act 88).")
+for pid in (JLS, ERY_T, SAM, ELE):
+    regional.add(pid)
+
+# Lemke / Krause / Schwenk acts read in Dec 2026: 1853 birth act 182, 1873 marriage acts 42 and 53
+LEO, KKR, MLE, GSW, GSS, CMA = ("@I332681271390@", "@I332678024126@", "@I332678855967@", "@I332670948143@",
+                                "@I332669628090@", "@I332670948300@")
+set_birth(LEO, 1853, "21 Aug 1853", "Tomaszewo", "Tomaszewo (1853 birth act 182)")
+set_birth(KKR, 1851, "abt 1851", None, None)
+for a, b in ((LEO, KKR), (KKR, LEO)):
+    people[a]["events"].append({"type": "marriage", "year": 1873, "date": "25 Nov 1873", "place": "Lipno",
+                                "place_text": "Lipno (1873 marriage act 53)", "with": b, "proposed": True})
+people[LEO]["note"] = ("Born 21 Aug 1853 at Tomaszewo (1853 birth act 182; tree: 1854). Married Karl Krause on 25 Nov 1873 "
+                       "(1873 marriage act 53), with the consent of her uncle and guardian Jan Lemke; her father Michał was dead.")
+people[KKR]["note"] = ("Aged 22 at his marriage to Leopoldyna Lemke on 25 Nov 1873, a landowner of Jasień, son of Michał Krause "
+                       "and Karolina née Dykau (1873 marriage act 53; tree birth 1852).")
+people[MLE]["note"] = ("Michał Lembke, 27, farmer of Tomaszewo, in Aug 1853 (1853 birth act 182). Dead by Nov 1873, when his "
+                       "brother Jan was guardian of his daughter Leopoldyna (1873 marriage act 53).")
+people[GSW]["note"] = ("His son Gustav's marriage act of Nov 1873 (1873 marriage act 42) calls him and his wife Christina née "
+                       "Maschke 'the late'; the tree's death in 1887 needs checking.")
+people[CMA]["note"] = "Dead by Nov 1873 (her son Gustav's marriage act, 1873 marriage act 42)."
+people[GSS]["events"].append({"type": "residence", "year": 1873, "date": "1873", "place": None,
+                              "place_text": "Obory, landowner (1873 marriage act 42)", "proposed": True})
+people[GSS]["note"] = ("Married Anna Harbart of Buchowo on 11 Nov 1873 (1873 marriage act 42), aged 23, a landowner of Obory, "
+                       "born in 'Nagruta' [?] in Prussia (tree: Rehden), son of the late Gottlieb Schwenk and Christina née Maschke.")
+for pid in (LEO, KKR):
+    regional.add(pid)
+
 NAME_TO_ID = {"Karl Krüger": KARL, "Eva Lemke": EVA, "Karl Ferdinand Krüger": KF}
 FAMILY_OF = {"karl & eva": ([KARL, EVA]), "dawid & anna pohl": None, "dawid & ewa winter": None}
 

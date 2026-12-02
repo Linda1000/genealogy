@@ -1,4 +1,4 @@
-*Last updated 29 November 2026.*
+*Last updated 1 December 2026.*
 
 ## Done so far
 
@@ -16,8 +16,15 @@
   wrong act number for both marriages (58 and 68). The `gedcom` table was rebuilt so that
   `kruger24Nov_with_additions.ged` includes them. **Released as v1.0**, checked against the local data (every
   table by row count, every file by MD5).
+- **Dec 1** (in `next`, not released): read six more acts (`notes`: rychert_dawid_findings.md). Jan Lemke and Ewa
+  Rychert married on 3 Nov 1818 (1818 marriage act 13); her parents Samuel Rychert (died 17 Feb 1839 at Budy Witkowo,
+  aged 68; 1839 death act 17) and Eleonora née Klejer (died 22 Feb 1848 at Ryszewek, aged 72; 1848 death act 88).
+  Dawid Krüger's son Karl died on 4 Sep 1887 (1887 death act 96) and his daughter Emilia Otylia on 18 Nov 1872 (1872
+  death act 289). Also read (`notes`: lemke_schwenk_findings.md): Leopoldine Lemke's birth (21 Aug 1853, 1853 birth
+  act 182), Krystyan Germann's death (29 May 1857, 1857 death act 151), and the marriages of Karl Krause and Leopoldine
+  Lemke (25 Nov 1873, act 53) and Gustav Schwenk and Anna Harbart (11 Nov 1873, act 42).
 
-## Key findings (details in `notes`: karl_kruger_findings.md, lemke_krause_findings.md)
+## Key findings (details in the `notes` table)
 
 - Karl's 1858 marriage (1858 marriage act 21) gives his birthplace as "Złotolesie", which doesn't exist; it is most
   likely **Złotoria** (gmina Lubicz), on the Prussian side of the old border.
@@ -30,6 +37,12 @@
   "Ludowika", his widow in 1890, is the same Louise. **Michael Krause** was born about 1823 (not 1813) and married
   **Caroline Dickau** (Karolina Dykau, born about 1820 at Rumunki Fabijanki) on 18 Nov 1849 as a widower of a first
   wife, Louiza.
+- **Eleonora**, Samuel Rychert's wife, was born **Klejer** (Kleyer), not Kleym or Klein. Dawid's son **Karl**, who
+  died in 1887 "aged 16½", is **Karol Wilhelm, born 18 Nov 1869**: the age in the death act is about 1¼ years short,
+  and Dawid had no other son Karl.
+- **Michael Lemke** (c. 1827) was dead by Nov 1873; his brother Johann was guardian of his daughter Leopoldine (born
+  1853, not 1854). Gustav Schwenk's 1873 marriage act calls both his parents "the late", which conflicts with the
+  tree's death of **Gottlieb Schwenk** in 1887.
 
 ## Next steps
 
@@ -42,7 +55,8 @@
 4. **Tree corrections**: the proposals in `proposed_additions` have not been applied to the family's own tree; review
    them and add the accepted ones in Gramps (or use `kruger24Nov_with_additions.ged`).
 5. **Records to find for the Lemke and Krause lines**: Gottlieb Lembke's birth (about 1847; probably Johann and
-   Louise's son), and Michael Krause's first marriage to Louiza (about 1840–1848).
+   Louise's son), Michael Krause's first marriage to Louiza (about 1840–1848), Ewa Rychert's baptism (Bobrowniki
+   parish?, about 1799) and Jan Lemke senior's death (before Nov 1848).
 6. **Transcribe 1892–1923**: 96 catalogs left (listed in `archive`: `skanoteka/transcriptions/remaining_catalogs.txt`),
    if needed. Pull the scans for a unit, transcribe, push.
 7. **Transcription clean-up**: re-check the act-number gap/duplicate pairs (1–2%) and the open items (1853 births row

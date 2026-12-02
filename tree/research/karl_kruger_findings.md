@@ -93,7 +93,8 @@ of Ryszewek (born about 1853) witnessed in 1876; he may be a son of Karl's first
 - First wife **Ewa née Winter** (born about 1829): son August, born 21 Oct 1859 in Ryszewek (act 1859/235); she
   probably died in 1866 (death index 1866 act 144, "Krüger z Winterów Ewa").
 - Second wife **Anna née Pohl** (born about 1843): children born in Lipno town — Henryk Adolf (22 Aug 1868),
-  Karol Wilhelm (18 Nov 1869), Emilia Ofelia/Otylia (26 Sep 1871), Michał (25 Sep 1873; died aged 5 weeks,
+  Karol Wilhelm (18 Nov 1869; died 4 Sep 1887 at Ryszewek, death act 1887/96, which gives him as 16½),
+  Emilia Otylia (26 Sep 1871; died 18 Nov 1872, death act 1872/289), Michał (25 Sep 1873; died aged 5 weeks,
   death act 1873/246, read from the scan), Fryderyk (13 Nov 1874), Ottylia (5 Dec 1877), Michał (18 Sep 1880,
   Rumunki Lipno).
 - Earlier children of Dawid and Ewa Winter (about 1845–1858) are not yet checked; the Krüger births of those years

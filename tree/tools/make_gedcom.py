@@ -83,7 +83,7 @@ def wrap(level, tag, text):
 
 
 def citation(level, rec):
-    lines = [f"{level} SOUR {SOURCE}", f"{level + 1} PAGE {rec['year']} {CAT.get(rec['kt'], 'records')}, act {rec['act']}"]
+    lines = [f"{level} SOUR {SOURCE}", f"{level + 1} PAGE {rec['year']} {cat_name(rec)}, act {rec['act']}"]
     lines.append(f"{level + 1} QUAY {'3' if rec['read'] == 'yes' else '1' if rec['read'] == 'index' else '2'}")
     note = rec["label"] + (f". Skanoteka: {rec['url']}" if rec.get("url") else "")
     lines += wrap(level + 1, "NOTE", note)
@@ -91,6 +91,17 @@ def citation(level, rec):
 
 
 CAT = {"1": "births", "2": "marriages", "3": "deaths"}
+# catalog numbers are per unit (1808-1823 units differ), so take the catalog name from the scan manifest
+NAMES = {"ur": "births", "ma": "marriages", "zg": "deaths", "za": "banns"}  # Urodzenia, Małżeństwa, Zgony, Zapowiedzi
+UNIT_CAT = {}
+_man = os.path.join(os.path.dirname(ROOT), "skanoteka", "data", "id1196", "manifest.csv")
+if os.path.exists(_man):
+    for _r in csv.DictReader(open(_man, encoding="utf-8")):
+        UNIT_CAT.setdefault((_r["unit"], _r["kt"]), NAMES.get(_r["catalog"][:2].lower(), _r["catalog"].lower()))
+
+
+def cat_name(rec):
+    return UNIT_CAT.get((rec.get("unit"), str(rec["kt"]))) or CAT.get(str(rec["kt"]), "records")
 
 # ---- inputs ---------------------------------------------------------------------------------------
 proposals = list(csv.DictReader(open(os.path.join(ROOT, "research", "proposed_additions.csv"), encoding="utf-8")))
@@ -349,6 +360,81 @@ replace_in_event(CDI, "BIRT", "2 PLAC Tomaszewo, Lipno, Second Polish Republic",
                         "Confidence: high.")
                  + citation(2, rec("Caroline Dickau", "1849", 69)))
 insert_before_chan(CDI, ["1 FAMC @FKR005@", "2 PEDI birth"])
+
+# ---- Rychert / Lemke acts read in Dec 2026 (1818 marriage act 13, 1839 death act 17, 1848 death act 88) ----
+JLS, ERY_T, SAM, ELE = "@I332700853391@", "@I332690835706@", "@I0031@", "@I0032@"
+# Jan Lemke & Ewa Rychert married 3 Nov 1818 (tree: abt 1820)
+replace_in_event(F_JOH_PARENTS, "MARR", "2 DATE ABT 1820", ["2 DATE 3 NOV 1818", "2 PLAC Lipno, Congress Poland, Russia"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: abt 1820. Jan Lemka, bachelor, of Ryszewek, and Ewa Rychter, of "
+                        "Rumunki Witkowskie; banns 18 and 25 Oct 1818. Witnesses Piotr Rychert and Marcin Rychert (40) of "
+                        "Rumunki Witkowskie, Jonasz Wolenberg (33) and Krzysztof Semerau (57) of Ryszewek. Confidence: high.")
+                 + citation(2, rec("Johann Lemke", "1818b", 13)))
+replace_in_event(JLS, "BIRT", "2 DATE 1795", ["2 DATE ABT 1800"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1795. Aged 18 [?] at his marriage of 3 Nov 1818 (Lipno 1818 "
+                        "marriages, act 13), son of the farmer Jan Lemka of Rumunki Ryszewek and Anna née Lenge [?]. "
+                        "Confidence: medium (the age word is hard to read)."))
+insert_before_chan(ERY_T, wrap(1, "NOTE", f"{RESEARCH}: aged 19 [?] at her marriage of 3 Nov 1818 (Lipno 1818 marriages, "
+                               "act 13); her birth certificate came from the Bobrowniki [?] church books, so the tree's "
+                               "birthplace Tomaszewo is not confirmed. She lived with her parents at Rumunki Witkowskie.")
+                   + citation(1, rec("Eva Rychert", "1818b", 13)))
+# Samuel Rychert: born about 1771, died 17 Feb 1839 at Budy Witkowo
+insert_before_chan(SAM, ["1 BIRT", "2 DATE ABT 1771"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Aged 68 at his death in Feb 1839. Confidence: medium.")
+                   + ["1 DEAT", "2 DATE 17 FEB 1839", "2 PLAC Witkowo, Lipno, Congress Poland, Russia"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Died at 2 a.m. at Budy Witkowo (Rumunki Witkowskie), a farmer "
+                          "(gospodarz), aged 68, leaving his widow Eleonora née Klejer. Reported by Michał Wyche [?], 30, "
+                          "and Michał Breze [?], 48, farmers of Budy Witkowo. Confidence: high.")
+                   + citation(2, rec("Samuel Rychert", "1839", 17)))
+# Eleonora: maiden name Klejer (Kleyer); born about 1776; died 22 Feb 1848 at Ryszewek
+insert_before_chan(ELE, ["1 NAME Eleonora /Klejer/", "2 TYPE aka", "2 GIVN Eleonora", "2 SURN Klejer"]
+                   + ["1 BIRT", "2 DATE ABT 1776"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Aged 72 at her death in Feb 1848. Confidence: medium.")
+                   + ["1 DEAT", "2 DATE 22 FEB 1848", "2 PLAC Ryszewek, Lipno, Congress Poland, Russia"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Died at 10 p.m. at Ryszewek, aged 72, a cottager (komornica), widow "
+                          "of Samuel Rychert; written 'Eleonora z Klejerów Rychertowa'. Reported by Jan Lemke, 27 (her "
+                          "grandson), and Piotr Felt, 34, farmers of Ryszewek. Confidence: high.")
+                   + citation(2, rec("Eleonora Kleym", "1848", 88))
+                   + wrap(1, "NOTE", f"{RESEARCH}: her maiden name is Klejer (Kleyer) in both her husband's death act "
+                          "(1839, act 17) and her own (1848, act 88); 'Kleym' is a reading of the 1818 marriage act, which "
+                          "probably says Kleyer too. Not Klein.")
+                   + citation(1, rec("Eleonora Kleym", "1839", 17)))
+
+# ---- Lemke / Krause / Schwenk acts read in Dec 2026 (1853 birth act 182, 1873 marriage acts 42 and 53) ----
+LEO, KKR, MLE, GSW, GSS, CMA = ("@I332681271390@", "@I332678024126@", "@I332678855967@", "@I332670948143@",
+                                "@I332669628090@", "@I332670948300@")
+F_KKR_LEO, F_GSS_ANNA = "@F0130@", "@F0213@"
+replace_in_event(LEO, "BIRT", "2 DATE 1854", ["2 DATE 21 AUG 1853", "2 PLAC Tomaszewo, Lipno, Congress Poland, Russia"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1854. Born at 3 a.m. at Tomaszewo, baptised Leopoldina; daughter "
+                        "of Michał Lembke, 27, farmer of Tomaszewo, and Maria née Runkel, 31. Godparents Michał Hoffmann and "
+                        "Louiza Lembke; witnesses Michał Hoffmann, 24, and Jan Lembke, 32. Confidence: high.")
+                 + citation(2, rec("Leopoldine Lemke", "1853", 182)))
+insert_before_chan(F_KKR_LEO, ["1 MARR", "2 DATE 25 NOV 1873", "2 PLAC Lipno, Congress Poland, Russia"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. Act dated 13/25 Nov 1873. Karl Krause, bachelor, landowner of Jasień, "
+                          "22, son of Michał Krause and Karolina née Dykau; Leopoldyna Lemke, 20, of Tomaszewo, daughter of "
+                          "the late Michał Lemke and Maria née Runkel, married with the consent of her uncle and guardian Jan "
+                          "Lemke (52, landowner of Tomaszewo, witness). Other witness: Michał Ott, 40, of Ryszewek.")
+                   + citation(2, rec("Karl Krause", "1873", 53)))
+replace_in_event(KKR, "BIRT", "2 DATE 1852", ["2 DATE ABT 1851"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. Was: 1852. Aged 22 at his marriage of 25 Nov 1873 and born in Jasień "
+                        "(Lipno 1873 marriages, act 53); the birth index has a Karol Krauze in 1851 (act 266). "
+                        "Confidence: medium."))
+replace_in_event(MLE, "DEAT", "2 PLAC Tomaszewo, Lipno, Second Polish Republic",
+                 ["2 DATE BEF NOV 1873", "2 PLAC Tomaszewo, Lipno, Second Polish Republic"]
+                 + wrap(2, "NOTE", f"{RESEARCH}. 'The late Michał Lemke' at his daughter Leopoldyna's marriage of Nov "
+                        "1873; his brother Jan was her guardian. Confidence: high.")
+                 + citation(2, rec("Michael Lemke", "1873", 53)))
+insert_before_chan(MLE, citation(1, rec("Michael Lemke", "1853", 182)))
+insert_before_chan(GSW, wrap(1, "NOTE", f"{RESEARCH}: his son Gustav's marriage act of 30 Oct / 11 Nov 1873 names the groom's "
+                             "parents as the late Gottlieb Schwenk and Christina née Maschke, so the death in 1887 may be "
+                             "wrong. Confidence: medium.")
+                   + citation(1, rec("Gottlieb Schwenk G8MB-7K9", "1873", 42)))
+insert_before_chan(CMA, ["1 DEAT", "2 DATE BEF NOV 1873"]
+                   + wrap(2, "NOTE", f"{RESEARCH}. 'The late' at her son Gustav's marriage of Nov 1873. Confidence: medium.")
+                   + citation(2, rec("Christina Maschke", "1873", 42)))
+insert_before_chan(F_GSS_ANNA, citation(1, dict(rec("Gottlieb Gustav Schwenk", "1873", 42),
+                   label="Confirms the marriage of 30 Oct / 11 Nov 1873: Gustav Schwenk, 23, bachelor, landowner of Obory, "
+                         "born 'Nagruta' [?] in Prussia, son of the late Gottlieb Schwenk and Christina née Maschke; Anna "
+                         "Harbart, 17, born and living in Buchowo, daughter of Michał Harbart (present) and Karolina née Zander")))
 
 # ---- write --------------------------------------------------------------------------------------
 trlr = text.index("0 TRLR")
