@@ -3,7 +3,7 @@
 Research into the user's grandfather Reinhold Krueger's line, centred on **Karl Krüger (c. 1830–1899) of Ryszewek**,
 Lipno parish, Poland. Two parts: `skanoteka/` (transcribing the Lipno Evangelical-Augsburg parish indexes) and `tree/`
 (the family tree, research findings and the interactive atlas). Git repo **Linda1000/genealogy** (public; the user's
-mother's GitHub account, the user pushes as collaborator imathews): code and notes only, all data is gitignored
+mother's GitHub account, the user pushes as Linda1000 via the `gh` login on this Mac): code and notes only, all data is gitignored
 (`.gitignore`). Don't commit data files, and remember everything committed is public.
 
 ## Status (2026-12-01)
