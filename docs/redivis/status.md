@@ -16,13 +16,15 @@
   wrong act number for both marriages (58 and 68). The `gedcom` table was rebuilt so that
   `kruger24Nov_with_additions.ged` includes them. **Released as v1.0**, checked against the local data (every
   table by row count, every file by MD5).
-- **Dec 1** (in `next`, not released): read six more acts (`notes`: rychert_dawid_findings.md). Jan Lemke and Ewa
+- **Dec 1**: read ten more acts (`notes`: rychert_dawid_findings.md,
+  lemke_schwenk_findings.md). Jan Lemke and Ewa
   Rychert married on 3 Nov 1818 (1818 marriage act 13); her parents Samuel Rychert (died 17 Feb 1839 at Budy Witkowo,
   aged 68; 1839 death act 17) and Eleonora née Klejer (died 22 Feb 1848 at Ryszewek, aged 72; 1848 death act 88).
   Dawid Krüger's son Karl died on 4 Sep 1887 (1887 death act 96) and his daughter Emilia Otylia on 18 Nov 1872 (1872
-  death act 289). Also read (`notes`: lemke_schwenk_findings.md): Leopoldine Lemke's birth (21 Aug 1853, 1853 birth
+  death act 289). Also Leopoldine Lemke's birth (21 Aug 1853, 1853 birth
   act 182), Krystyan Germann's death (29 May 1857, 1857 death act 151), and the marriages of Karl Krause and Leopoldine
   Lemke (25 Nov 1873, act 53) and Gustav Schwenk and Anna Harbart (11 Nov 1873, act 42).
+  **Released as v2.0**, checked against the local data (every table by row count, every file by MD5).
 
 ## Key findings (details in the `notes` table)
 

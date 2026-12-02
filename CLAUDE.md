@@ -6,7 +6,7 @@ Lipno parish, Poland. Two parts: `skanoteka/` (transcribing the Lipno Evangelica
 mother's GitHub account, the user pushes as collaborator imathews): code and notes only, all data is gitignored
 (`.gitignore`). Don't commit data files, and remember everything committed is public.
 
-## Status (2026-11-25)
+## Status (2026-12-01)
 
 - **Index transcription 1808–1891 is complete**: 245 catalogs, ~39,400 rows in `skanoteka/transcriptions/index_all.csv`.
   The user chose to stop at 1891; 1892–1923 (96 catalogs) is left, listed in `skanoteka/transcriptions/remaining_catalogs.txt`.
@@ -29,6 +29,12 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
   file listing, per-catalog transcriptions, research tables, gazetteer, Geneteka sample, GEDCOM, notes and an
   `archive` of working files, in `:next`, every file verified by MD5. Local copies still exist (deleting them is the
   user's call, after release). Step 2 done: the atlas shows the original act scans from `act_scans` (record.scan = path there); `scans` is deleted. Step 3 done: tools work on `.data/` (pull/push, see Commands). The dataset's documentation comes from `docs/redivis/` (`npm run docs:push`); keep its status.md current. Left: sharing the dataset with family, and deleting the old local copies (user's call, after a backup).
+- **New act records (2026-11-29, 2026-12-01)**: acts the user sends (or we fetch) are read, stored under their
+  Skanoteka names in `act_scans` (fetch the full-size original with `fetch_act.py`; the user's files may be low-res
+  webp), added as `person_records` rows and `proposed_additions` rows, applied to tree people in `build_viz_data.py`
+  and `make_gedcom.py` (one dated block each), written up in a new `tree/research/*_findings.md` (copied to
+  `.data/tree/research/` for the `notes` table), then `data:push`. Dec 1: ten acts 1818–1887, **released as v2.0**
+  (checked against the local data). Notes: `rychert_dawid_findings.md`, `lemke_schwenk_findings.md`.
 
 ## Key research findings (details and evidence in the findings file)
 
@@ -40,6 +46,15 @@ mother's GitHub account, the user pushes as collaborator imathews): code and not
   Anna Ott(o) (not in the Lipno index or Geneteka).
 - Karl & Ewa née Lemke had 10 children (births read from the acts); Ewa died **29 Jan 1880** (tree wrongly says 1894).
   Karl was born about 1830, not 1832.
+- **Dawid's children rechecked (Dec 1)**: his son Karl who died 4 Sep 1887 "aged 16½" (1887 death act 96) is Karol
+  Wilhelm, b. 18 Nov 1869, the act's age being ~1¼ years short (no other Karl of Dawid's; Emilia b. Sep 1871).
+  Emilia Otylia (not Ofelia) died 18 Nov 1872 (1872 death act 289).
+- **Rychert line**: Jan Lemke & Ewa Rychert married 3 Nov 1818 (1818b marriage act 13); her father Samuel Rychert died
+  17 Feb 1839 at Budy Witkowo, aged 68; her mother Eleonora née **Klejer** (tree "Kleym", not Klein) died 22 Feb 1848
+  at Ryszewek, aged 72.
+- **Lemke/Krause/Schwenk**: Krystyan Germann (Ewa's first husband) died 29 May 1857, leaving one child; Leopoldine
+  Lemke b. 21 Aug 1853 (not 1854), married Karl Krause 25 Nov 1873, her father Michael Lemke already dead; Gustav
+  Schwenk's 1873 marriage act calls both parents "the late", conflicting with the tree's death of Gottlieb Schwenk in 1887.
 
 ## Layout
 
@@ -81,7 +96,7 @@ scripts: Node ≥ 22, run in `atlas/` (`npm --prefix atlas run …` from the roo
   replaced) + `sync-redivis.mjs` (atlas tables from `tree/viz/data.json`). Checks: `npm run sources:check`,
   `data:check`; afterwards `sources:verify` (row counts, MD5 of every local file) and `data:verify [next|current]`.
   Never releases; release only with the user's OK. The scripts sign in as krueger_linda, which can edit but **not
-  release** (403): the owner ianmathews91 releases on the Redivis site. Check a release with
+  release** through the API (403); the user releases on the Redivis site themself (no need for ianmathews91). Check a release with
   `data:verify -- current` and `sources:verify -- --version current`.
 - Download index scans: `skanoteka/tools/download_indexes.py --out .data/skanoteka/data` (resumable; robots.txt asks
   60 s between page requests — the default), then `data:push`
@@ -122,7 +137,9 @@ scripts: Node ≥ 22, run in `atlas/` (`npm --prefix atlas run …` from the roo
   numbers start at 1. Act files are named by act number or range (`021.jpg`, `041-042.jpg`).
 - Python on this Mac lacks CA certificates; scripts fall back to `/etc/ssl/cert.pem`.
 - **Redivis quirks**: uploads to the same draft version add up ("replace" only replaces the previous version's data),
-  so each table keeps exactly one upload named `<table>.csv` (upload-sources removes others). Setting
+  so each table keeps exactly one upload named `<table>.csv` (upload-sources removes others). A file already in a file table
+  can't be replaced: a changed file (e.g. `kruger24Nov_with_additions.ged`) means deleting that table in `next` and
+  pushing again, only with the user's OK (done for `gedcom` on Dec 1; its id is now `gedcom:xvkv`). Setting
   `uploadMergeStrategy` on an existing file table returns HTTP 500. Row order isn't kept, hence `source_row`. Each
   file has a base64 `md5_hash`. Reference tables by id in the page (`people:r0pc`, `act_scans:mmn4`, …).
 - The artifact viewer blocks external tiles/images, so the basemap is our own simplified OSM data (`tools/simplify_osm.py`)
